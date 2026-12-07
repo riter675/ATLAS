@@ -1,0 +1,72 @@
+.encoding = "UTF-8"
+config.version = "8"
+virtualHW.version = "21"
+displayName = "ATLAS-UBUNTU-01"
+guestOS = "ubuntu-64"
+annotation = "PROJECT ATLAS - Ubuntu Server 24.04 LTS engineering node (atlas-node-01)"
+
+# Firmware: UEFI with Secure Boot (Ubuntu ships a Microsoft-signed shim)
+firmware = "efi"
+uefi.secureBoot.enabled = "TRUE"
+
+# Compute: 6 vCPU on one socket, 12 GB RAM (see docs/installation/ATLAS_HOST_DIAGNOSTIC.md)
+numvcpus = "6"
+cpuid.coresPerSocket = "6"
+memsize = "12288"
+
+# PCI topology: vmxnet3 and NVMe are PCIe devices and need PCIe root ports.
+# Without these lines, power-on fails with "No PCIe slot available for Ethernet0".
+pciBridge0.present = "TRUE"
+pciBridge4.present = "TRUE"
+pciBridge4.virtualDev = "pcieRootPort"
+pciBridge4.functions = "8"
+pciBridge5.present = "TRUE"
+pciBridge5.virtualDev = "pcieRootPort"
+pciBridge5.functions = "8"
+pciBridge6.present = "TRUE"
+pciBridge6.virtualDev = "pcieRootPort"
+pciBridge6.functions = "8"
+pciBridge7.present = "TRUE"
+pciBridge7.virtualDev = "pcieRootPort"
+pciBridge7.functions = "8"
+
+# Storage: thin-provisioned NVMe system disk
+nvme0.present = "TRUE"
+nvme0:0.present = "TRUE"
+nvme0:0.fileName = "ATLAS-UBUNTU-01.vmdk"
+
+# Installer media (verified ISO, see infrastructure/iso/ISO_MANIFEST.md)
+sata0.present = "TRUE"
+sata0:1.present = "TRUE"
+sata0:1.deviceType = "cdrom-image"
+sata0:1.fileName = "{{ISO_PATH}}"
+sata0:1.startConnected = "TRUE"
+
+# Network: NAT (VMnet8) for installation and updates
+ethernet0.present = "TRUE"
+ethernet0.connectionType = "nat"
+ethernet0.virtualDev = "vmxnet3"
+ethernet0.addressType = "generated"
+ethernet0.startConnected = "TRUE"
+
+# Attack-surface reduction: a headless server needs no USB, sound, floppy,
+# serial/parallel ports, 3D, shared folders or host clipboard/drag-and-drop.
+usb.present = "FALSE"
+ehci.present = "FALSE"
+usb_xhci.present = "FALSE"
+sound.present = "FALSE"
+floppy0.present = "FALSE"
+serial0.present = "FALSE"
+parallel0.present = "FALSE"
+mks.enable3d = "FALSE"
+svga.graphicsMemoryKB = "8192"
+sharedFolder.maxNum = "0"
+isolation.tools.copy.disable = "TRUE"
+isolation.tools.paste.disable = "TRUE"
+isolation.tools.dnd.disable = "TRUE"
+isolation.tools.hgfs.disable = "TRUE"
+
+# Time is handled by systemd-timesyncd in the guest
+tools.syncTime = "FALSE"
+tools.upgrade.policy = "manual"
+uuid.action = "create"

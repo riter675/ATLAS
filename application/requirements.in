@@ -1,0 +1,4 @@
+# Runtime dependencies (direct only). The locked, hash-pinned set is requirements.txt,
+# generated with:  pip-compile --generate-hashes --strip-extras -o requirements.txt requirements.in
+fastapi
+uvicorn

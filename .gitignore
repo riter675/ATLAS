@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Secrets and keys: never committed (signing keys live outside the repository)
+*.key
+*.pem
+!**/fixtures/**/*.pem
+.env
+.env.*
+cosign.key
+cosign.pub.local
+
+# Large binaries live in ../ATLAS-local
+*.iso
+*.vmdk
+*.vmx
+!*.vmx.template
+
+# Generated reports go to evidence/ only when deliberately committed
+/build/
+/tmp/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+/.atlas-last-image

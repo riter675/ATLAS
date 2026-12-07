@@ -1,0 +1,7 @@
+# Allow-list: only what the image needs enters the build context.
+# Everything else (tests, .env files, keys, caches, VCS metadata) is excluded by default.
+*
+!app/
+!requirements.txt
+**/__pycache__
+**/*.pyc

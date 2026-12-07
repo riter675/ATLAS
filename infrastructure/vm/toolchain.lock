@@ -1,0 +1,62 @@
+# ATLAS toolchain lock — sourced by scripts/setup/install-toolchain.sh
+#
+# Every artifact is pinned by version AND by SHA256. The hashes were copied on 2026-12-08
+# from each project's official checksum file. Where the project signs its releases,
+# the installer also verifies the Sigstore signature against the expected signer identity.
+# Upgrading a tool means editing this file deliberately and committing the change.
+
+# --- Docker Engine (official apt repository, signed) -----------------------------------
+DOCKER_APT_URL="https://download.docker.com/linux/ubuntu"
+DOCKER_GPG_FPR="9DC858229FC7DD38854AE2D88D81803C0EBFCD88"
+
+# --- cosign (installed first: it verifies the others) -----------------------------------
+COSIGN_VERSION="3.1.6"
+COSIGN_URL="https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/cosign-linux-amd64"
+COSIGN_SHA256="318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6"
+COSIGN_SIG_IDENTITY="keyless@projectsigstore.iam.gserviceaccount.com"
+COSIGN_SIG_ISSUER="https://accounts.google.com"
+
+# --- kubectl -----------------------------------------------------------------------------
+KUBECTL_VERSION="1.37.3"
+KUBECTL_URL="https://dl.k8s.io/release/v${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+KUBECTL_SHA256="9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c"
+KUBECTL_SIG_IDENTITY="krel-staging@k8s-releng-prod.iam.gserviceaccount.com"
+KUBECTL_SIG_ISSUER="https://accounts.google.com"
+
+# --- kind (no release signatures published; SHA256 only) --------------------------------
+KIND_VERSION="0.33.0"
+KIND_URL="https://github.com/kubernetes-sigs/kind/releases/download/v${KIND_VERSION}/kind-linux-amd64"
+KIND_SHA256="aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d"
+
+# --- Helm (GPG-signed by the Helm maintainers) -------------------------------------------
+HELM_VERSION="4.3.3"
+HELM_URL="https://get.helm.sh/helm-v${HELM_VERSION}-linux-amd64.tar.gz"
+HELM_ASC_URL="https://github.com/helm/helm/releases/download/v${HELM_VERSION}/helm-v${HELM_VERSION}-linux-amd64.tar.gz.asc"
+HELM_KEYS_URL="https://raw.githubusercontent.com/helm/helm/v${HELM_VERSION}/KEYS"
+HELM_SHA256="6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656"
+
+# --- Syft ---------------------------------------------------------------------------------
+SYFT_VERSION="1.57.2"
+SYFT_URL="https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_amd64.tar.gz"
+SYFT_SHA256="ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b"
+SYFT_SIG_IDENTITY="https://github.com/anchore/syft/.github/workflows/release.yaml@refs/heads/main"
+
+# --- Grype --------------------------------------------------------------------------------
+GRYPE_VERSION="0.122.1"
+GRYPE_URL="https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/grype_${GRYPE_VERSION}_linux_amd64.tar.gz"
+GRYPE_SHA256="f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538"
+GRYPE_SIG_IDENTITY="https://github.com/anchore/grype/.github/workflows/release.yaml@refs/heads/main"
+
+# --- Kyverno CLI --------------------------------------------------------------------------
+KYVERNO_VERSION="1.20.0"
+KYVERNO_URL="https://github.com/kyverno/kyverno/releases/download/v${KYVERNO_VERSION}/kyverno-cli_v${KYVERNO_VERSION}_linux_x86_64.tar.gz"
+KYVERNO_SHA256="06b8f3ca7b5626473be8fb4d343ad54ab84e317142766f72420e7d44b80942e2"
+KYVERNO_SIG_IDENTITY="https://github.com/kyverno/kyverno/.github/workflows/release-publish.yaml@refs/tags/v${KYVERNO_VERSION}"
+
+# --- OpenTofu -----------------------------------------------------------------------------
+TOFU_VERSION="1.13.11"
+TOFU_URL="https://github.com/opentofu/opentofu/releases/download/v${TOFU_VERSION}/tofu_${TOFU_VERSION}_linux_amd64.tar.gz"
+TOFU_SHA256="a1a6709a90d0e83a8ad8108df9a1aeec7e9d33127670e5a4ccbe244125a79e44"
+TOFU_SIG_IDENTITY="https://github.com/opentofu/opentofu/.github/workflows/release.yml@refs/heads/v1.13"
+
+GITHUB_ACTIONS_ISSUER="https://token.actions.githubusercontent.com"

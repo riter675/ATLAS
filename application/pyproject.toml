@@ -1,0 +1,10 @@
+[project]
+name = "atlas-demo-api"
+version = "0.1.0"
+description = "ATLAS demonstration workload (FastAPI)"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q --strict-markers"
