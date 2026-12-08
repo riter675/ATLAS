@@ -1,0 +1,3 @@
+$ kubectl apply -f tests/acceptance/manifests/x-tag-not-digest.yaml
+Error from server: error when creating "/home/atlasadmin/atlas/tests/acceptance/manifests/x-tag-not-digest.yaml": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy atlas-require-image-digest failed: images must be referenced by digest (@sha256:...); rejected: atlas-registry:5000/atlas-demo-api:0.1.0-6f8564b1f7ac
+exit code: 1

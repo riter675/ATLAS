@@ -11,15 +11,46 @@ fail() { printf '[%s] ERROR: %s\n' "${ATLAS_TOOL:-atlas}" "$1" >&2; exit "${2:-1
 
 require() { for c in "$@"; do command -v "$c" >/dev/null || fail "missing prerequisite: $c" 2; done; }
 
+# ---- minimal OCI distribution client (HTTPS only, certificate always verified) ---------------
+# `docker buildx imagetools` hard-codes plain HTTP for localhost registries and ignores the
+# ATLAS CA, so registry reads go through curl and the system trust store instead.
+OCI_ACCEPT='application/vnd.oci.image.index.v1+json,application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.docker.distribution.manifest.v2+json'
+
+# "host/repo/name:tag", "host/repo/name@sha256:x" or "host/repo/name:tag@sha256:x"
+#   -> "host repo/name reference" (a digest wins over a tag)
+oci_split() {
+  local ref=$1 host rest name tagdig
+  host=${ref%%/*}; rest=${ref#*/}
+  if [[ "$rest" == *@sha256:* ]]; then name=${rest%@*}; name=${name%:*}; tagdig=${rest##*@}
+  elif [[ "${rest##*/}" == *:* ]]; then name=${rest%:*}; tagdig=${rest##*:}
+  else name=$rest; tagdig=latest; fi
+  printf '%s %s %s\n' "$host" "$name" "$tagdig"
+}
+
+oci_curl() { curl -fsSL --proto '=https' --tlsv1.2 -H "Accept: $OCI_ACCEPT" "$@"; }
+
 # Resolve any reference (tag or digest) to an immutable repo@sha256:... reference.
 resolve_digest() {
-  local ref=$1 repo digest
-  repo=${ref%@*}; repo=${repo%:*}
-  [[ "$ref" == *@sha256:* ]] && repo=${ref%@*}
-  digest=$(docker buildx imagetools inspect "$ref" --format '{{json .Manifest.Digest}}' 2>/dev/null | tr -d '"') \
-    || fail "cannot resolve digest for $ref (is it pushed to a registry?)"
-  [[ "$digest" == sha256:* ]] || fail "unexpected digest for $ref: $digest"
-  echo "${repo}@${digest}"
+  local ref=$1 host name tagdig digest
+  read -r host name tagdig < <(oci_split "$ref")
+  digest=$(oci_curl -I "https://$host/v2/$name/manifests/$tagdig" 2>/dev/null \
+            | awk -F': ' 'tolower($1)=="docker-content-digest"{print $2}' | tr -d '\r') || true
+  [[ "$digest" == sha256:* ]] || fail "cannot resolve digest for $ref (is it pushed? is the registry CA trusted?)"
+  echo "${host}/${name}@${digest}"
+}
+
+# Print the OCI image config (JSON) of a reference; for an index, the linux/amd64 image.
+image_config() {
+  local ref=$1 host name tagdig manifest sub cfg
+  read -r host name tagdig < <(oci_split "$ref")
+  manifest=$(oci_curl "https://$host/v2/$name/manifests/$tagdig") || return 1
+  if jq -e '.manifests' >/dev/null <<<"$manifest"; then
+    sub=$(jq -r '[.manifests[] | select(.platform.os=="linux" and .platform.architecture=="amd64")][0].digest // empty' <<<"$manifest")
+    [[ -n "$sub" ]] || return 1
+    manifest=$(oci_curl "https://$host/v2/$name/manifests/$sub") || return 1
+  fi
+  cfg=$(jq -r '.config.digest // empty' <<<"$manifest"); [[ -n "$cfg" ]] || return 1
+  oci_curl "https://$host/v2/$name/blobs/$cfg"
 }
 
 # Output directory for one image digest: build/supply-chain/<first 12 hex chars>

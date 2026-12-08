@@ -1,0 +1,74 @@
+# Admit an image from the ATLAS registry only if:
+#   1. it carries a cosign signature by the ATLAS key (supply-chain/signing/cosign.pub);
+#   2. it carries a signed vulnerability-gate attestation whose verdict is PASS;
+#   3. it carries a signed SLSA v1 provenance attestation.
+# Verification is against the exact image digest. Unsigned, re-signed (other key) or
+# tampered images fail. The local demo key signs without a transparency log (see
+# docs/security/SUPPLY_CHAIN.md section 4), hence insecureIgnoreTlog/SCT.
+# Images outside atlas-registry:5000 are not matched here: 20-restrict-image-registries
+# rejects them, so nothing can bypass this check by using another registry.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: atlas-require-signed-images
+  annotations:
+    policies.kyverno.io/title: Require ATLAS-signed images with a passing vulnerability gate
+    policies.kyverno.io/severity: high
+spec:
+  validationActions: [Deny]
+  validationConfigurations:
+    # Kyverno's default (true) silently rewrites "repo:tag" to "repo:tag@sha256:..." at
+    # admission, which hid tag references from atlas-require-image-digest in the first test
+    # run. ATLAS wants the reviewed manifest to be exactly what runs, so tags are rejected
+    # (by policy 30) instead of being pinned behind the author's back.
+    mutateDigest: false
+    # Digest presence is owned by atlas-require-image-digest alone, so each denial names one
+    # control. Tags are still rejected: policy 30 runs on every request this one sees.
+    verifyDigest: false
+    required: true
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system, kube-public, kube-node-lease, kyverno, local-path-storage]
+  matchImageReferences:
+    - glob: "atlas-registry:5000/*"
+  attestors:
+    - name: atlas
+      cosign:
+        key:
+          data: |
+            -----BEGIN PUBLIC KEY-----
+            MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEnvJ+RusF2gn9EbMViEThHrzDyf9y
+            jSkpsTabBacPugRNqVzvIjyc22DsXSK0JVNPlDPTQy9VhUTox/ikogSgcQ==
+            -----END PUBLIC KEY-----
+        ctlog:
+          insecureIgnoreTlog: true
+          insecureIgnoreSCT: true
+  attestations:
+    - name: vulngate
+      intoto:
+        type: https://atlas.local/attestations/vuln-gate/v1
+    - name: provenance
+      intoto:
+        type: https://slsa.dev/provenance/v1
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.atlas])).all(n, n > 0)
+      message: "image is not signed by the ATLAS signing key"
+    - expression: >-
+        images.containers.map(image, verifyAttestationSignatures(image, attestations.vulngate, [attestors.atlas])).all(n, n > 0)
+      message: "image has no vulnerability-gate attestation signed by the ATLAS key"
+    - expression: >-
+        images.containers.map(image, extractPayload(image, attestations.vulngate).predicate.verdict == 'PASS').all(ok, ok)
+      message: "the attested vulnerability-gate verdict is not PASS"
+    - expression: >-
+        images.containers.map(image, verifyAttestationSignatures(image, attestations.provenance, [attestors.atlas])).all(n, n > 0)
+      message: "image has no SLSA provenance attestation signed by the ATLAS key"

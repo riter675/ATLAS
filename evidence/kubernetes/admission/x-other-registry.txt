@@ -1,0 +1,3 @@
+$ kubectl apply -f tests/acceptance/manifests/x-other-registry.yaml
+Error from server: error when creating "/home/atlasadmin/atlas/tests/acceptance/manifests/x-other-registry.yaml": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy atlas-restrict-image-registries failed: images must come from atlas-registry:5000/; rejected: docker.io/library/nginx@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+exit code: 1

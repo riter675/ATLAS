@@ -1,0 +1,3 @@
+$ kubectl apply -f tests/acceptance/manifests/x-no-resources.yaml
+Error from server: error when creating "/home/atlasadmin/atlas/tests/acceptance/manifests/x-no-resources.yaml": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy atlas-require-resources failed: cpu and memory requests and limits are required; missing on: api
+exit code: 1

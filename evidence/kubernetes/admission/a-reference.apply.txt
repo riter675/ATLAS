@@ -1,0 +1,12 @@
+namespace/atlas-demo unchanged
+serviceaccount/atlas-demo-api unchanged
+deployment.apps/atlas-demo-api unchanged
+service/atlas-demo-api unchanged
+deployment "atlas-demo-api" successfully rolled out
+in-cluster GET /health -> {"status":"ok"}
+NAME                             READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                                                       SELECTOR
+deployment.apps/atlas-demo-api   2/2     2            2           90s   api          atlas-registry:5000/atlas-demo-api@sha256:996139a52fa39c1ccd5371a2de633dd745160739b79a8f1b4ce5a8bd9ef66bdc   app.kubernetes.io/name=atlas-demo-api
+
+NAME                                  READY   STATUS    RESTARTS   AGE   IP            NODE           NOMINATED NODE   READINESS GATES
+pod/atlas-demo-api-7c57d7779f-hpxst   1/1     Running   0          89s   10.244.1.15   atlas-worker   <none>           <none>
+pod/atlas-demo-api-7c57d7779f-qrjn5   1/1     Running   0          89s   10.244.1.14   atlas-worker   <none>           <none>

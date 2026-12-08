@@ -38,10 +38,10 @@ COSIGN=(cosign --timeout 2m)
 SIGN_OPTS=(--key "$KEY" --signing-config "$CFG" --yes)
 
 # ---- provenance predicate -----------------------------------------------------------------------
-commit=$(docker buildx imagetools inspect "$REF" --format '{{json .Image}}' 2>/dev/null \
-          | jq -r '.config.Labels["org.opencontainers.image.revision"] // empty' || true)
-created=$(docker buildx imagetools inspect "$REF" --format '{{json .Image}}' 2>/dev/null \
-          | jq -r '.config.Labels["org.opencontainers.image.created"] // empty' || true)
+config=$(image_config "$REF") || fail "cannot read the image config of $REF from the registry"
+commit=$(jq -r '.config.Labels["org.opencontainers.image.revision"] // empty' <<<"$config")
+created=$(jq -r '.config.Labels["org.opencontainers.image.created"] // empty' <<<"$config")
+[[ -n "$commit" ]] || fail "image has no org.opencontainers.image.revision label: provenance would be incomplete"
 # Run from the repository root so recorded paths are repository-relative.
 (cd "$ATLAS_ROOT" && python3 scripts/security/provenance.py \
   --image "$REF" --commit "${commit:-unknown}" \

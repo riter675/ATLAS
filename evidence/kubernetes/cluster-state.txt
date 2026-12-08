@@ -1,0 +1,43 @@
+$ cosign tree (scenario E digest)
+📦 Supply Chain Security Related artifacts for an image: localhost:5001/atlas-demo-api@sha256:7e1882bfd2f9374f3483b47aade8401b988b8d8d458758f5bdce64da2e731a07
+└── 🔗 https://sigstore.dev/cosign/sign/v1 artifacts via OCI referrer: localhost:5001/atlas-demo-api@sha256:cb0d6df9221d8435f5ca978d89cbe3bfae7615f387a40175486e590cdc50283d
+   └── 🍒 sha256:d3d9f1ea6a3ebc94a130d7baf8608707016aba08928b19571420fa83397fa3b0
+
+$ kubectl get validatingpolicies,imagevalidatingpolicies
+NAME                                                                   AGE     READY
+validatingpolicy.policies.kyverno.io/atlas-disallow-host-access        8m52s   true
+validatingpolicy.policies.kyverno.io/atlas-disallow-privileged         8m52s   true
+validatingpolicy.policies.kyverno.io/atlas-require-image-digest        8m52s   true
+validatingpolicy.policies.kyverno.io/atlas-require-resources           8m52s   true
+validatingpolicy.policies.kyverno.io/atlas-require-run-as-non-root     8m52s   true
+validatingpolicy.policies.kyverno.io/atlas-restrict-image-registries   8m52s   true
+
+NAME                                                                    AGE     READY
+imagevalidatingpolicy.policies.kyverno.io/atlas-require-signed-images   8m26s   true
+
+$ kubectl -n atlas-demo get deploy,pods,svc -o wide
+NAME                             READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                                                       SELECTOR
+deployment.apps/atlas-demo-api   2/2     2            2           3m    api          atlas-registry:5000/atlas-demo-api@sha256:996139a52fa39c1ccd5371a2de633dd745160739b79a8f1b4ce5a8bd9ef66bdc   app.kubernetes.io/name=atlas-demo-api
+
+NAME                                  READY   STATUS    RESTARTS   AGE     IP            NODE           NOMINATED NODE   READINESS GATES
+pod/atlas-demo-api-7c57d7779f-hpxst   1/1     Running   0          2m59s   10.244.1.15   atlas-worker   <none>           <none>
+pod/atlas-demo-api-7c57d7779f-qrjn5   1/1     Running   0          2m59s   10.244.1.14   atlas-worker   <none>           <none>
+
+NAME                     TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)   AGE   SELECTOR
+service/atlas-demo-api   ClusterIP   10.96.97.60   <none>        80/TCP    7m    app.kubernetes.io/name=atlas-demo-api
+
+$ kubectl get nodes -o wide
+NAME                  STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION              CONTAINER-RUNTIME
+atlas-control-plane   Ready    control-plane   14m   v1.37.0   172.18.0.3    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-155-generic (amd64)   containerd://2.3.4
+atlas-worker          Ready    <none>          14m   v1.37.0   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-155-generic (amd64)   containerd://2.3.4
+
+$ registry TLS certificate
+subject=O = ATLAS lab, CN = atlas-registry
+issuer=O = ATLAS lab, CN = ATLAS local registry CA
+X509v3 Subject Alternative Name: 
+    DNS:atlas-registry, DNS:localhost, IP Address:127.0.0.1
+notBefore=Dec  8 00:30:53 2026 GMT
+notAfter=Mar  8 00:30:53 2027 GMT
+
+$ kubectl -n kyverno get deploy kyverno-admission-controller (image)
+reg.kyverno.io/kyverno/kyverno:v1.20.0

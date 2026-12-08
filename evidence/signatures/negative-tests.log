@@ -13,7 +13,7 @@ OK   sign.sh on image whose gate verdict is BLOCK                   expected=FAI
         | [atlas-sign] ERROR: vulnerability gate verdict is BLOCK: refusing to sign
 == 4. tampered image: same tag, different content
         | signed   digest sha256:996139a52fa39c1ccd5371a2de633dd745160739b79a8f1b4ce5a8bd9ef66bdc
-        | tampered digest sha256:7e1882bfd2f9374f3483b47aade8401b988b8d8d458758f5bdce64da2e731a07
+        | tampered digest sha256:1877d111119e26e17fa2ee84d2ffd20f78348b35bcd94ad1b1e56143a4bcb26b
 OK   verify tampered image (new digest, no ATLAS signature)         expected=FAIL actual=FAIL (exit 1)
         | [atlas-verify] FAIL signature  Error: no signatures found
         | [atlas-verify] FAIL attestation spdxjson  Error: no matching attestations: 

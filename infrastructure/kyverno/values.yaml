@@ -1,0 +1,19 @@
+# Kyverno Helm values for the ATLAS local cluster (chart 3.10.0 / Kyverno v1.20.0).
+# Single replicas: a one-VM lab, not an HA deployment (documented limitation).
+#
+# Registry trust: atlas-registry:5000 serves TLS from the ATLAS private CA. The CA is passed
+# at install time (install-kyverno.sh: --set-file global.caCertificates.data=...), never
+# committed, because it is generated per environment. Certificate verification stays ON.
+
+features:
+  registryClient:
+    allowInsecure: false
+
+admissionController:
+  replicas: 1
+backgroundController:
+  replicas: 1
+reportsController:
+  replicas: 1
+cleanupController:
+  replicas: 1

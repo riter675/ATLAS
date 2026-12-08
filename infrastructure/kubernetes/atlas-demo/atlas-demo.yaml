@@ -1,0 +1,95 @@
+# ATLAS demonstration workload: the compliant reference deployment (Scenario A).
+# Every rejected test manifest in tests/acceptance/manifests/ is derived from this file
+# with exactly ONE control broken.
+#
+# Pod Security Admission is set to warn/audit "restricted" rather than enforce: in this
+# demonstration the Kyverno policies are the enforcement point, so that admission evidence
+# shows which ATLAS policy rejected a request. In production, enforcing PSA "restricted"
+# as well is a reasonable second layer.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: atlas-demo
+  labels:
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: atlas-demo-api
+  namespace: atlas-demo
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: atlas-demo-api
+  namespace: atlas-demo
+  labels:
+    app.kubernetes.io/name: atlas-demo-api
+    app.kubernetes.io/part-of: atlas
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: atlas-demo-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: atlas-demo-api
+        app.kubernetes.io/part-of: atlas
+    spec:
+      serviceAccountName: atlas-demo-api
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          # Signed by the ATLAS key, gate verdict PASS, SLSA provenance attached.
+          image: atlas-registry:5000/atlas-demo-api@sha256:996139a52fa39c1ccd5371a2de633dd745160739b79a8f1b4ce5a8bd9ef66bdc
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: ATLAS_ENV
+              value: production
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: atlas-demo-api
+  namespace: atlas-demo
+spec:
+  selector:
+    app.kubernetes.io/name: atlas-demo-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

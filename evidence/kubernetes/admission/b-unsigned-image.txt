@@ -1,0 +1,3 @@
+$ kubectl apply -f tests/acceptance/manifests/b-unsigned-image.yaml
+Error from server: error when creating "/home/atlasadmin/atlas/tests/acceptance/manifests/b-unsigned-image.yaml": admission webhook "ivpol.validate.kyverno.svc-fail" denied the request: Policy atlas-require-signed-images failed: image is not signed by the ATLAS signing key; verification details: image "atlas-registry:5000/atlas-test-vulnerable@sha256:5173ec9e490ff78119fff8e87841c0976287dfa05399a1599f50ec00842ecf1b", attestor "atlas": failed to verify cosign signatures: no signatures found
+exit code: 1
