@@ -1,0 +1,4 @@
+$ kubectl apply -f build/acceptance/manifests/x-host-network.yaml
+Warning: would violate PodSecurity "restricted:latest": host namespaces (hostNetwork=true)
+Error from server: error when creating "/home/atlasadmin/atlas/build/acceptance/manifests/x-host-network.yaml": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy atlas-disallow-host-access failed: hostNetwork, hostPID and hostIPC are not allowed
+exit code: 1

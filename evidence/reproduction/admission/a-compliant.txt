@@ -1,0 +1,5 @@
+$ kubectl apply -f build/acceptance/manifests/a-compliant.yaml
+deployment.apps/atlas-test-a-compliant created
+exit code: 0
+Waiting for deployment "atlas-test-a-compliant" rollout to finish: 0 of 1 updated replicas are available...
+deployment "atlas-test-a-compliant" successfully rolled out

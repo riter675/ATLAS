@@ -57,3 +57,7 @@ The committed manifests remain the evidence of the reference run. `tests/accepta
 ## 4. Source traceability on the VM
 
 A clone has `.git`, and `build-image.sh` reads the commit from it. A working tree copied by `scripts/setup/sync-to-vm.sh` has no `.git`, so the sync writes `.atlas-source` (commit, date, dirty flag). A tree with uncommitted changes produces the label `<sha>-dirty`, and `sign.sh` refuses to sign such an image: an image is only signed if it can be traced to a commit.
+
+## 5. Results
+
+The full run and the fresh-clone reproduction with a different signing key are recorded in [`docs/testing/TEST_PLAN_AND_RESULTS.md`](../testing/TEST_PLAN_AND_RESULTS.md), with evidence in `evidence/validation/` and `evidence/reproduction/`.

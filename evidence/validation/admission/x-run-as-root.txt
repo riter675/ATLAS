@@ -1,0 +1,4 @@
+$ kubectl apply -f build/acceptance/manifests/x-run-as-root.yaml
+Warning: would violate PodSecurity "restricted:latest": runAsNonRoot != true (pod must not set securityContext.runAsNonRoot=false), runAsUser=0 (pod must not set runAsUser=0)
+Error from server: error when creating "/home/atlasadmin/atlas/build/acceptance/manifests/x-run-as-root.yaml": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy atlas-require-run-as-non-root failed: every container must set securityContext.runAsNonRoot=true (container or pod level)
+exit code: 1

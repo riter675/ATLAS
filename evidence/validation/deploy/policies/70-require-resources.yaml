@@ -1,0 +1,35 @@
+# Requests make scheduling predictable; limits contain a compromised or runaway container.
+# Ephemeral (debug) containers cannot declare resources, so they are not checked here.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: atlas-require-resources
+  annotations:
+    policies.kyverno.io/title: Require CPU and memory requests and limits
+    policies.kyverno.io/severity: medium
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system, kube-public, kube-node-lease, kyverno, local-path-storage]
+  variables:
+    - name: containers
+      expression: "object.spec.containers + object.spec.?initContainers.orValue([])"
+  validations:
+    - expression: >-
+        variables.containers.all(c,
+          c.?resources.?requests.?cpu.hasValue() && c.?resources.?requests.?memory.hasValue() &&
+          c.?resources.?limits.?cpu.hasValue() && c.?resources.?limits.?memory.hasValue())
+      messageExpression: >-
+        'cpu and memory requests and limits are required; missing on: ' +
+        variables.containers.filter(c, !(c.?resources.?requests.?cpu.hasValue() && c.?resources.?requests.?memory.hasValue() &&
+          c.?resources.?limits.?cpu.hasValue() && c.?resources.?limits.?memory.hasValue())).map(c, c.name).join(', ')

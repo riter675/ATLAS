@@ -1,0 +1,172 @@
+2026-12-08T01:09:00Z [atlas-doctor] doctor: 0 FAIL, 1 WARN
+2026-12-08T01:12:11Z [atlas-demo] ▶ doctor
+2026-12-08T01:12:12Z [atlas-doctor] doctor: 0 FAIL, 1 WARN
+2026-12-08T01:12:12Z [atlas-demo] ▶ registry over TLS
+2026-12-08T01:12:13Z [atlas-registry-tls] CA trusted by the system store and Docker; fingerprint DE:45:A6:A5:AF:D7:48:42:80:A5:58:B8:15:B2:DC:A9:A5:25:52:B0:1C:16:1B:80:98:BE:51:25:3C:AA:72:14
+2026-12-08T01:12:13Z [atlas-demo] ▶ build + push the application
+2026-12-08T01:12:13Z [atlas-build] ▶ build application image
+2026-12-08T01:12:18Z [atlas-push] pushed localhost:5001/atlas-demo-api:0.1.0-fe4a7cd94a28 -> localhost:5001/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c
+2026-12-08T01:12:18Z [atlas-build] built and pushed: localhost:5001/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c
+2026-12-08T01:12:18Z [atlas-demo] ▶ SBOM
+2026-12-08T01:12:18Z [atlas-sbom] sbom localhost:5001/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c
+2026-12-08T01:12:18Z [atlas-sbom] SBOM for localhost:5001/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c
+2026-12-08T01:12:20Z [atlas-sbom] 45 packages -> /home/atlasadmin/atlas/build/supply-chain/c6883dda8bdd/sbom.{spdx,cdx}.json
+2026-12-08T01:12:20Z [atlas-demo] ▶ vulnerability scan + gate
+2026-12-08T01:12:20Z [atlas-scan] scan localhost:5001/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c
+2026-12-08T01:12:20Z [atlas-scan] updating the vulnerability database
+2026-12-08T01:12:22Z [atlas-scan] scanning registry:localhost:5001/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c
+2026-12-08T01:12:25Z [atlas-scan] reports: /home/atlasadmin/atlas/build/supply-chain/c6883dda8bdd/gate.md, /home/atlasadmin/atlas/build/supply-chain/c6883dda8bdd/gate.json, /home/atlasadmin/atlas/build/supply-chain/c6883dda8bdd/grype.json, /home/atlasadmin/atlas/build/supply-chain/c6883dda8bdd/grype.table.txt
+2026-12-08T01:12:25Z [atlas-demo] ▶ sign + attest
+2026-12-08T01:12:25Z [atlas-sign] sign localhost:5001/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c
+2026-12-08T01:12:25Z [atlas-sign] gate PASS and SBOM present for localhost:5001/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c
+2026-12-08T01:12:25Z [atlas-sign] image signed
+2026-12-08T01:12:26Z [atlas-sign] attestation attached: SBOM (SPDX) (spdxjson)
+2026-12-08T01:12:26Z [atlas-sign] attestation attached: SLSA v1 provenance (local) (slsaprovenance1)
+2026-12-08T01:12:26Z [atlas-sign] attestation attached: vulnerability gate result (https://atlas.local/attestations/vuln-gate/v1)
+2026-12-08T01:12:26Z [atlas-sign] done -> /home/atlasadmin/atlas/build/supply-chain/c6883dda8bdd/signing.json
+2026-12-08T01:12:26Z [atlas-demo] ▶ verify
+2026-12-08T01:12:26Z [atlas-verify] verify localhost:5001/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c
+2026-12-08T01:12:27Z [atlas-verify] PASS signature  "docker-manifest-digest":"sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c"
+2026-12-08T01:12:27Z [atlas-verify] PASS attestation spdxjson
+2026-12-08T01:12:27Z [atlas-verify] PASS attestation slsaprovenance1
+2026-12-08T01:12:27Z [atlas-verify] PASS attestation https://atlas.local/attestations/vuln-gate/v1 verdict=PASS
+2026-12-08T01:12:27Z [atlas-verify] VERIFIED localhost:5001/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c
+2026-12-08T01:12:27Z [atlas-demo] ▶ build + push the Scenario D fixture
+2026-12-08T01:12:27Z [atlas-build] ▶ build Scenario D fixture (known-vulnerable, never deployed)
+2026-12-08T01:12:28Z [atlas-push] pushed localhost:5001/atlas-test-vulnerable:fixture -> localhost:5001/atlas-test-vulnerable@sha256:d8f52c18aea120433b5d74ce90299e51efd32d524f316c145a488260aea45179
+2026-12-08T01:12:28Z [atlas-build] built and pushed: localhost:5001/atlas-test-vulnerable@sha256:d8f52c18aea120433b5d74ce90299e51efd32d524f316c145a488260aea45179
+2026-12-08T01:12:28Z [atlas-demo] ▶ platform + deployment
+2026-12-08T01:12:28Z [atlas-deploy] ▶ registry + kind cluster
+2026-12-08T01:12:29Z [atlas-registry-tls] CA trusted by the system store and Docker; fingerprint DE:45:A6:A5:AF:D7:48:42:80:A5:58:B8:15:B2:DC:A9:A5:25:52:B0:1C:16:1B:80:98:BE:51:25:3C:AA:72:14
+2026-12-08T01:12:29Z [atlas-cluster] cluster 'atlas' already exists
+2026-12-08T01:12:29Z [atlas-cluster] nodes configured to pull from https://atlas-registry:5000 (pull/resolve only, ATLAS CA)
+2026-12-08T01:12:30Z [atlas-cluster] API server: https://127.0.0.1:34425
+2026-12-08T01:12:30Z [atlas-deploy] ▶ Kyverno (chart verified first)
+2026-12-08T01:12:30Z [atlas-kyverno] chart 3.10.0: sha256 OK, signature OK (signer https://github.com/kyverno/kyverno/.github/workflows/release-publish.yaml@refs/tags/v1.20.0)
+2026-12-08T01:12:54Z [atlas-deploy] ▶ render policies and workload
+2026-12-08T01:12:54Z [atlas-render] policies -> /home/atlasadmin/atlas/build/deploy/policies (key 4e332ad8225ff856…, from /home/atlasadmin/.atlas-keys/cosign.pub)
+2026-12-08T01:12:54Z [atlas-render] workload -> /home/atlasadmin/atlas/build/deploy/atlas-demo.yaml (image atlas-registry:5000/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c)
+2026-12-08T01:12:54Z [atlas-deploy] ▶ apply admission policies
+2026-12-08T01:12:54Z [atlas-deploy] ▶ wait for policies to be ready
+2026-12-08T01:12:55Z [atlas-deploy] ▶ deploy the reference workload
+2026-12-08T01:12:56Z [atlas-deploy] ▶ wait for rollout
+2026-12-08T01:13:08Z [atlas-deploy] deployed atlas-registry:5000/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c
+2026-12-08T01:13:08Z [atlas-demo] ▶ test suites
+2026-12-08T01:13:21Z [atlas-test] suite unit: PASS
+2026-12-08T01:13:21Z [atlas-sbom] SBOM for localhost:5001/atlas-test-vulnerable@sha256:d8f52c18aea120433b5d74ce90299e51efd32d524f316c145a488260aea45179
+2026-12-08T01:13:24Z [atlas-sbom] 39 packages -> /home/atlasadmin/atlas/build/supply-chain/d8f52c18aea1/sbom.{spdx,cdx}.json
+2026-12-08T01:13:24Z [atlas-scan] updating the vulnerability database
+2026-12-08T01:13:25Z [atlas-scan] scanning registry:localhost:5001/atlas-test-vulnerable@sha256:d8f52c18aea120433b5d74ce90299e51efd32d524f316c145a488260aea45179
+2026-12-08T01:13:29Z [atlas-scan] reports: /home/atlasadmin/atlas/build/supply-chain/d8f52c18aea1/gate.md, /home/atlasadmin/atlas/build/supply-chain/d8f52c18aea1/gate.json, /home/atlasadmin/atlas/build/supply-chain/d8f52c18aea1/grype.json, /home/atlasadmin/atlas/build/supply-chain/d8f52c18aea1/grype.table.txt
+2026-12-08T01:13:29Z [atlas-sign] ERROR: vulnerability gate verdict is BLOCK: refusing to sign
+2026-12-08T01:13:29Z [atlas-test] suite scenario-d: PASS
+2026-12-08T01:13:29Z [atlas-verify] PASS signature  "docker-manifest-digest":"sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c"
+2026-12-08T01:13:29Z [atlas-verify] PASS attestation spdxjson
+2026-12-08T01:13:30Z [atlas-verify] PASS attestation slsaprovenance1
+2026-12-08T01:13:30Z [atlas-verify] PASS attestation https://atlas.local/attestations/vuln-gate/v1 verdict=PASS
+2026-12-08T01:13:30Z [atlas-verify] VERIFIED localhost:5001/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c
+2026-12-08T01:13:30Z [atlas-verify] FAIL signature  Error: no signatures found
+2026-12-08T01:13:30Z [atlas-verify] FAIL attestation spdxjson  Error: no matching attestations: 
+2026-12-08T01:13:30Z [atlas-verify] FAIL attestation slsaprovenance1  Error: no matching attestations: 
+2026-12-08T01:13:30Z [atlas-verify] FAIL attestation https://atlas.local/attestations/vuln-gate/v1  Error: no matching attestations: 
+2026-12-08T01:13:30Z [atlas-verify] NOT VERIFIED localhost:5001/atlas-test-vulnerable@sha256:d8f52c18aea120433b5d74ce90299e51efd32d524f316c145a488260aea45179
+2026-12-08T01:13:30Z [atlas-sign] ERROR: vulnerability gate verdict is BLOCK: refusing to sign
+2026-12-08T01:13:31Z [atlas-verify] FAIL signature  Error: no signatures found
+2026-12-08T01:13:31Z [atlas-verify] FAIL attestation spdxjson  Error: no matching attestations: 
+2026-12-08T01:13:31Z [atlas-verify] FAIL attestation slsaprovenance1  Error: no matching attestations: 
+2026-12-08T01:13:31Z [atlas-verify] FAIL attestation https://atlas.local/attestations/vuln-gate/v1  Error: no matching attestations: 
+2026-12-08T01:13:31Z [atlas-verify] NOT VERIFIED localhost:5001/atlas-demo-api@sha256:9b557a8f74401b1e45af47bf5d02794143b8b8f854e963cf985fd6f1d7c9b758
+2026-12-08T01:13:31Z [atlas-verify] PASS signature  "docker-manifest-digest":"sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c"
+2026-12-08T01:13:32Z [atlas-verify] PASS attestation spdxjson
+2026-12-08T01:13:32Z [atlas-verify] PASS attestation slsaprovenance1
+2026-12-08T01:13:32Z [atlas-verify] PASS attestation https://atlas.local/attestations/vuln-gate/v1 verdict=PASS
+2026-12-08T01:13:32Z [atlas-verify] VERIFIED localhost:5001/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c
+2026-12-08T01:13:33Z [atlas-verify] FAIL signature  Error: no matching attestations: failed to verify signature: could not verify envelope: accepted signatures do not match threshold, Found: 0, Expected 1
+2026-12-08T01:13:33Z [atlas-verify] FAIL attestation spdxjson  Error: no matching attestations: failed to verify signature: could not verify envelope: accepted signatures do not match threshold, Found: 0, Expected 1
+2026-12-08T01:13:33Z [atlas-verify] FAIL attestation slsaprovenance1  Error: no matching attestations: failed to verify signature: could not verify envelope: accepted signatures do not match threshold, Found: 0, Expected 1
+2026-12-08T01:13:33Z [atlas-verify] FAIL attestation https://atlas.local/attestations/vuln-gate/v1  Error: no matching attestations: failed to verify signature: could not verify envelope: accepted signatures do not match threshold, Found: 0, Expected 1
+2026-12-08T01:13:33Z [atlas-verify] NOT VERIFIED localhost:5001/atlas-demo-api@sha256:9b557a8f74401b1e45af47bf5d02794143b8b8f854e963cf985fd6f1d7c9b758
+2026-12-08T01:13:33Z [atlas-verify] ERROR: an immutable digest reference is required (repo@sha256:...)
+2026-12-08T01:13:33Z [atlas-test] suite supply-chain: PASS
+2026-12-08T01:13:33Z [atlas-admission] Scenario A — reference workload
+2026-12-08T01:13:38Z [atlas-admission]   reference: rc=0 health={"status":"ok"} -> OK
+2026-12-08T01:13:44Z [atlas-admission]   a-compliant: expected=ALLOWED actual=ALLOWED denied_by=— -> OK
+2026-12-08T01:13:44Z [atlas-admission]   b-unsigned-image: expected=REJECTED actual=REJECTED denied_by=atlas-require-signed-images -> OK
+2026-12-08T01:13:44Z [atlas-admission]   c-privileged: expected=REJECTED actual=REJECTED denied_by=atlas-disallow-privileged -> OK
+2026-12-08T01:13:44Z [atlas-admission]   e-tampered-image: expected=REJECTED actual=REJECTED denied_by=atlas-require-signed-images -> OK
+2026-12-08T01:13:44Z [atlas-admission]   x-add-capability: expected=REJECTED actual=REJECTED denied_by=atlas-disallow-privileged -> OK
+2026-12-08T01:13:44Z [atlas-admission]   x-host-network: expected=REJECTED actual=REJECTED denied_by=atlas-disallow-host-access -> OK
+2026-12-08T01:13:44Z [atlas-admission]   x-host-path: expected=REJECTED actual=REJECTED denied_by=atlas-disallow-host-access -> OK
+2026-12-08T01:13:45Z [atlas-admission]   x-no-resources: expected=REJECTED actual=REJECTED denied_by=atlas-require-resources -> OK
+2026-12-08T01:13:45Z [atlas-admission]   x-other-registry: expected=REJECTED actual=REJECTED denied_by=atlas-restrict-image-registries -> OK
+2026-12-08T01:13:45Z [atlas-admission]   x-run-as-root: expected=REJECTED actual=REJECTED denied_by=atlas-require-run-as-non-root -> OK
+2026-12-08T01:13:45Z [atlas-admission]   x-tag-not-digest: expected=REJECTED actual=REJECTED denied_by=atlas-require-image-digest -> OK
+2026-12-08T01:13:45Z [atlas-admission] summary: /home/atlasadmin/atlas/build/admission/summary.md
+2026-12-08T01:13:45Z [atlas-test] suite admission: PASS
+2026-12-08T01:13:45Z [atlas-demo] demonstration complete: /home/atlasadmin/atlas/build/test-report.md
+2026-12-08T01:22:01Z [atlas-deploy] ▶ registry + kind cluster
+2026-12-08T01:22:01Z [atlas-registry-tls] CA trusted by the system store and Docker; fingerprint DE:45:A6:A5:AF:D7:48:42:80:A5:58:B8:15:B2:DC:A9:A5:25:52:B0:1C:16:1B:80:98:BE:51:25:3C:AA:72:14
+2026-12-08T01:22:02Z [atlas-cluster] cluster 'atlas' already exists
+2026-12-08T01:22:02Z [atlas-cluster] nodes configured to pull from https://atlas-registry:5000 (pull/resolve only, ATLAS CA)
+2026-12-08T01:22:02Z [atlas-cluster] API server: https://127.0.0.1:35217
+2026-12-08T01:22:02Z [atlas-deploy] ▶ Kyverno (chart verified first)
+2026-12-08T01:22:03Z [atlas-kyverno] chart 3.10.0: sha256 OK, signature OK (signer https://github.com/kyverno/kyverno/.github/workflows/release-publish.yaml@refs/tags/v1.20.0)
+2026-12-08T01:22:23Z [atlas-deploy] ▶ render policies and workload
+2026-12-08T01:22:23Z [atlas-render] policies -> /home/atlasadmin/atlas/build/deploy/policies (key 4e332ad8225ff856…, from /home/atlasadmin/.atlas-keys/cosign.pub)
+2026-12-08T01:22:23Z [atlas-render] workload -> /home/atlasadmin/atlas/build/deploy/atlas-demo.yaml (image atlas-registry:5000/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c)
+2026-12-08T01:22:23Z [atlas-deploy] ▶ apply admission policies
+2026-12-08T01:22:24Z [atlas-deploy] ▶ wait for policies to be ready
+2026-12-08T01:22:25Z [atlas-deploy] ▶ deploy the reference workload
+2026-12-08T01:22:26Z [atlas-deploy] ▶ wait for rollout
+2026-12-08T01:22:39Z [atlas-deploy] deployed atlas-registry:5000/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c
+2026-12-08T01:22:51Z [atlas-test] suite unit: PASS
+2026-12-08T01:22:51Z [atlas-sbom] SBOM for localhost:5001/atlas-test-vulnerable@sha256:d8f52c18aea120433b5d74ce90299e51efd32d524f316c145a488260aea45179
+2026-12-08T01:22:54Z [atlas-sbom] 39 packages -> /home/atlasadmin/atlas/build/supply-chain/d8f52c18aea1/sbom.{spdx,cdx}.json
+2026-12-08T01:22:54Z [atlas-scan] updating the vulnerability database
+2026-12-08T01:22:56Z [atlas-scan] scanning registry:localhost:5001/atlas-test-vulnerable@sha256:d8f52c18aea120433b5d74ce90299e51efd32d524f316c145a488260aea45179
+2026-12-08T01:23:00Z [atlas-scan] reports: /home/atlasadmin/atlas/build/supply-chain/d8f52c18aea1/gate.md, /home/atlasadmin/atlas/build/supply-chain/d8f52c18aea1/gate.json, /home/atlasadmin/atlas/build/supply-chain/d8f52c18aea1/grype.json, /home/atlasadmin/atlas/build/supply-chain/d8f52c18aea1/grype.table.txt
+2026-12-08T01:23:00Z [atlas-sign] ERROR: vulnerability gate verdict is BLOCK: refusing to sign
+2026-12-08T01:23:00Z [atlas-test] suite scenario-d: PASS
+2026-12-08T01:23:00Z [atlas-verify] PASS signature  "docker-manifest-digest":"sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c"
+2026-12-08T01:23:00Z [atlas-verify] PASS attestation spdxjson
+2026-12-08T01:23:00Z [atlas-verify] PASS attestation slsaprovenance1
+2026-12-08T01:23:01Z [atlas-verify] PASS attestation https://atlas.local/attestations/vuln-gate/v1 verdict=PASS
+2026-12-08T01:23:01Z [atlas-verify] VERIFIED localhost:5001/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c
+2026-12-08T01:23:01Z [atlas-verify] FAIL signature  Error: no signatures found
+2026-12-08T01:23:01Z [atlas-verify] FAIL attestation spdxjson  Error: no matching attestations: 
+2026-12-08T01:23:01Z [atlas-verify] FAIL attestation slsaprovenance1  Error: no matching attestations: 
+2026-12-08T01:23:01Z [atlas-verify] FAIL attestation https://atlas.local/attestations/vuln-gate/v1  Error: no matching attestations: 
+2026-12-08T01:23:01Z [atlas-verify] NOT VERIFIED localhost:5001/atlas-test-vulnerable@sha256:d8f52c18aea120433b5d74ce90299e51efd32d524f316c145a488260aea45179
+2026-12-08T01:23:01Z [atlas-sign] ERROR: vulnerability gate verdict is BLOCK: refusing to sign
+2026-12-08T01:23:02Z [atlas-verify] FAIL signature  Error: no signatures found
+2026-12-08T01:23:02Z [atlas-verify] FAIL attestation spdxjson  Error: no matching attestations: 
+2026-12-08T01:23:02Z [atlas-verify] FAIL attestation slsaprovenance1  Error: no matching attestations: 
+2026-12-08T01:23:02Z [atlas-verify] FAIL attestation https://atlas.local/attestations/vuln-gate/v1  Error: no matching attestations: 
+2026-12-08T01:23:02Z [atlas-verify] NOT VERIFIED localhost:5001/atlas-demo-api@sha256:6822e6c66519835895f1bf56675753abbb54083def2a9c211d96748d9f5cc427
+2026-12-08T01:23:02Z [atlas-verify] PASS signature  "docker-manifest-digest":"sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c"
+2026-12-08T01:23:02Z [atlas-verify] PASS attestation spdxjson
+2026-12-08T01:23:03Z [atlas-verify] PASS attestation slsaprovenance1
+2026-12-08T01:23:03Z [atlas-verify] PASS attestation https://atlas.local/attestations/vuln-gate/v1 verdict=PASS
+2026-12-08T01:23:03Z [atlas-verify] VERIFIED localhost:5001/atlas-demo-api@sha256:c6883dda8bdd9d688fc07c8e614f6bcd2d49a3c7f1d166b442d572e69bf7b47c
+2026-12-08T01:23:03Z [atlas-verify] FAIL signature  Error: no matching attestations: failed to verify signature: could not verify envelope: accepted signatures do not match threshold, Found: 0, Expected 1
+2026-12-08T01:23:03Z [atlas-verify] FAIL attestation spdxjson  Error: no matching attestations: failed to verify signature: could not verify envelope: accepted signatures do not match threshold, Found: 0, Expected 1
+2026-12-08T01:23:04Z [atlas-verify] FAIL attestation slsaprovenance1  Error: no matching attestations: failed to verify signature: could not verify envelope: accepted signatures do not match threshold, Found: 0, Expected 1
+2026-12-08T01:23:04Z [atlas-verify] FAIL attestation https://atlas.local/attestations/vuln-gate/v1  Error: no matching attestations: failed to verify signature: could not verify envelope: accepted signatures do not match threshold, Found: 0, Expected 1
+2026-12-08T01:23:04Z [atlas-verify] NOT VERIFIED localhost:5001/atlas-demo-api@sha256:6822e6c66519835895f1bf56675753abbb54083def2a9c211d96748d9f5cc427
+2026-12-08T01:23:04Z [atlas-verify] ERROR: an immutable digest reference is required (repo@sha256:...)
+2026-12-08T01:23:04Z [atlas-test] suite supply-chain: PASS
+2026-12-08T01:23:04Z [atlas-admission] Scenario A — reference workload
+2026-12-08T01:23:08Z [atlas-admission]   reference: rc=0 health={"status":"ok"} -> OK
+2026-12-08T01:23:14Z [atlas-admission]   a-compliant: expected=ALLOWED actual=ALLOWED denied_by=— -> OK
+2026-12-08T01:23:14Z [atlas-admission]   b-unsigned-image: expected=REJECTED actual=REJECTED denied_by=atlas-require-signed-images -> OK
+2026-12-08T01:23:14Z [atlas-admission]   c-privileged: expected=REJECTED actual=REJECTED denied_by=atlas-disallow-privileged -> OK
+2026-12-08T01:23:14Z [atlas-admission]   e-tampered-image: expected=REJECTED actual=REJECTED denied_by=atlas-require-signed-images -> OK
+2026-12-08T01:23:15Z [atlas-admission]   x-add-capability: expected=REJECTED actual=REJECTED denied_by=atlas-disallow-privileged -> OK
+2026-12-08T01:23:15Z [atlas-admission]   x-host-network: expected=REJECTED actual=REJECTED denied_by=atlas-disallow-host-access -> OK
+2026-12-08T01:23:15Z [atlas-admission]   x-host-path: expected=REJECTED actual=REJECTED denied_by=atlas-disallow-host-access -> OK
+2026-12-08T01:23:15Z [atlas-admission]   x-no-resources: expected=REJECTED actual=REJECTED denied_by=atlas-require-resources -> OK
+2026-12-08T01:23:15Z [atlas-admission]   x-other-registry: expected=REJECTED actual=REJECTED denied_by=atlas-restrict-image-registries -> OK
+2026-12-08T01:23:15Z [atlas-admission]   x-run-as-root: expected=REJECTED actual=REJECTED denied_by=atlas-require-run-as-non-root -> OK
+2026-12-08T01:23:16Z [atlas-admission]   x-tag-not-digest: expected=REJECTED actual=REJECTED denied_by=atlas-require-image-digest -> OK
+2026-12-08T01:23:16Z [atlas-admission] summary: /home/atlasadmin/atlas/build/admission/summary.md
+2026-12-08T01:23:16Z [atlas-test] suite admission: PASS

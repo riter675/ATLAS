@@ -1,0 +1,4 @@
+$ kubectl apply -f build/acceptance/manifests/x-add-capability.yaml
+Warning: would violate PodSecurity "restricted:latest": unrestricted capabilities (container "api" must not include "SYS_ADMIN" in securityContext.capabilities.add)
+Error from server: error when creating "/home/atlasadmin/atlas/build/acceptance/manifests/x-add-capability.yaml": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy atlas-disallow-privileged failed: adding Linux capabilities other than NET_BIND_SERVICE is not allowed
+exit code: 1

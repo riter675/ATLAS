@@ -1,0 +1,9 @@
+$ scripts/security/scan.sh localhost:5001/atlas-test-vulnerable@sha256:d8f52c18aea120433b5d74ce90299e51efd32d524f316c145a488260aea45179      # expected: BLOCK (exit 1)
+[atlas-gate]   BLOCK High     GHSA-wpjr-j57x-wxfw  django 2.2 
+[atlas-gate]   BLOCK High     GHSA-wvqv-fj8w-qmhm  django 2.2 
+[atlas-scan] reports: /home/atlasadmin/atlas/build/supply-chain/d8f52c18aea1/gate.md, /home/atlasadmin/atlas/build/supply-chain/d8f52c18aea1/gate.json, /home/atlasadmin/atlas/build/supply-chain/d8f52c18aea1/grype.json, /home/atlasadmin/atlas/build/supply-chain/d8f52c18aea1/grype.table.txt
+exit code: 1
+
+$ scripts/security/sign.sh localhost:5001/atlas-test-vulnerable@sha256:d8f52c18aea120433b5d74ce90299e51efd32d524f316c145a488260aea45179      # expected: refused
+[atlas-sign] ERROR: vulnerability gate verdict is BLOCK: refusing to sign
+exit code: 1

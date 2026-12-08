@@ -1,0 +1,3 @@
+$ kubectl apply -f build/acceptance/manifests/e-tampered-image.yaml
+Error from server: error when creating "/home/atlasadmin/atlas-repro/build/acceptance/manifests/e-tampered-image.yaml": admission webhook "ivpol.validate.kyverno.svc-fail" denied the request: Policy atlas-require-signed-images failed: image is not signed by the ATLAS signing key; verification details: image "atlas-registry:5000/atlas-demo-api@sha256:161b33bbaf4798ebb2a0afc87ac28c01a9b301bc618f7bf1545387569da2ee75", attestor "atlas": failed to verify cosign signatures: no matching attestations: failed to verify signature: could not verify envelope: accepted signatures do not match threshold, Found: 0, Expected 1
+exit code: 1

@@ -1,0 +1,4 @@
+$ kubectl apply -f build/acceptance/manifests/c-privileged.yaml
+Warning: would violate PodSecurity "restricted:latest": privileged (container "api" must not set securityContext.privileged=true), allowPrivilegeEscalation != false (container "api" must set securityContext.allowPrivilegeEscalation=false)
+Error from server: error when creating "/home/atlasadmin/atlas/build/acceptance/manifests/c-privileged.yaml": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy atlas-disallow-privileged failed: privileged containers are not allowed
+exit code: 1

@@ -1,0 +1,4 @@
+$ kubectl apply -f build/acceptance/manifests/x-host-path.yaml
+Warning: would violate PodSecurity "restricted:latest": restricted volume types (volume "host-root" uses restricted volume type "hostPath")
+Error from server: error when creating "/home/atlasadmin/atlas-repro/build/acceptance/manifests/x-host-path.yaml": admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy atlas-disallow-host-access failed: hostPath volumes are not allowed
+exit code: 1

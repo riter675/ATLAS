@@ -1,0 +1,288 @@
+Tue Dec  8 01:16:46 UTC 2026
+atlas-cleanup will:
+  - delete kind cluster 'atlas'
+Deleting cluster "atlas" ...
+[atlas-cleanup] cluster deleted
+[atlas-demo] ▶ doctor
+System
+  OK    Ubuntu 24.04.5 LTS
+  OK    123 GB free
+Toolchain (pinned in toolchain.lock)
+  OK    cosign 3.1.6
+  OK    syft 1.57.2
+  OK    grype 0.122.1
+  OK    kubectl 1.37.3
+  OK    kind 0.33.0
+  OK    helm 4.3.3
+  OK    kyverno 1.20.0
+  OK    tofu 1.13.11
+  OK    docker present
+  OK    jq present
+  OK    curl present
+  OK    openssl present
+  OK    python3 present
+  OK    git present
+  OK    python3-yaml present
+Docker
+  OK    daemon reachable (29.10.1)
+Signing identity (/home/atlasadmin/.atlas-keys-repro2)
+  WARN  no signing key yet: atlas-demo creates one (scripts/security/init-signing-key.sh)
+Registry
+  OK    registry CA present (/home/atlasadmin/.atlas-keys/registry-tls)
+  OK    registry answers over verified TLS
+Cluster
+  WARN  no cluster yet (atlas-deploy creates it)
+Hygiene
+  WARN  temporary passwordless sudo rule present: remove it when the project ends
+
+doctor: 0 FAIL, 3 WARN
+[atlas-doctor] doctor: 0 FAIL, 3 WARN
+[atlas-demo] ▶ create the local signing key (/home/atlasadmin/.atlas-keys-repro2)
+Private key written to cosign.key
+Public key written to cosign.pub
+[atlas-key] generated new ECDSA P-256 key pair in /home/atlasadmin/.atlas-keys-repro2
+[atlas-key] offline signing config written (no Fulcio / Rekor / TSA)
+[atlas-key] public key: /home/atlasadmin/.atlas-keys-repro2/cosign.pub
+[atlas-key] note: differs from the committed reference key (/home/atlasadmin/atlas-repro/supply-chain/signing/cosign.pub); deployments use yours
+[atlas-key] fingerprint (SHA256 of DER): ede7f1a5e3069e4d34fc3d3c7db3f01ee52af99d011bb24e7d4fe5e6c1baf197
+  total 16
+  -rw------- 1 atlasadmin atlasadmin 653 Dec  8 02:16 cosign.key
+  -rw------- 1 atlasadmin atlasadmin  45 Dec  8 02:16 cosign.password
+  -rw------- 1 atlasadmin atlasadmin 178 Dec  8 02:16 cosign.pub
+  -rw------- 1 atlasadmin atlasadmin 106 Dec  8 02:16 signing-config.json
+[atlas-demo] ▶ registry over TLS
+[atlas-registry-tls] CA trusted by the system store and Docker; fingerprint DE:45:A6:A5:AF:D7:48:42:80:A5:58:B8:15:B2:DC:A9:A5:25:52:B0:1C:16:1B:80:98:BE:51:25:3C:AA:72:14
+[atlas-registry] already running (TLS) on 127.0.0.1:5001
+[atlas-registry] healthy: https://localhost:5001/v2/ (certificate verified against the ATLAS CA)
+[atlas-demo] ▶ build + push the application
+[atlas-build] ▶ build application image
+[atlas-build] policy check
+[PASS] application/Dockerfile
+[atlas-build] base image signature OK: cgr.dev/chainguard/python:latest-dev@sha256:f986be537cd1915982904bb071821cc97b4dedf65e79bfad394c1c2d35dca159
+[atlas-build] base image signature OK: cgr.dev/chainguard/python:latest@sha256:dbf4eef72b07e2112cc104eec4fed2ddf58d2a7e2e488283371f96bab9b94ae8
+[atlas-build] building atlas-demo-api:0.1.0-2906a6d47c5d (commit 2906a6d47c5de4b5161ca64d20a27f6823751728, date 2026-12-08T02:16:39+01:00)
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 3.17kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for cgr.dev/chainguard/python:latest@sha256:dbf4eef72b07e2112cc104eec4fed2ddf58d2a7e2e488283371f96bab9b94ae8
+#2 DONE 0.0s
+
+#3 [internal] load metadata for cgr.dev/chainguard/python:latest-dev@sha256:f986be537cd1915982904bb071821cc97b4dedf65e79bfad394c1c2d35dca159
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 248B done
+#4 DONE 0.0s
+
+#5 [builder 1/3] FROM cgr.dev/chainguard/python:latest-dev@sha256:f986be537cd1915982904bb071821cc97b4dedf65e79bfad394c1c2d35dca159
+#5 resolve cgr.dev/chainguard/python:latest-dev@sha256:f986be537cd1915982904bb071821cc97b4dedf65e79bfad394c1c2d35dca159 0.0s done
+#5 DONE 0.0s
+
+#6 [runtime 1/4] FROM cgr.dev/chainguard/python:latest@sha256:dbf4eef72b07e2112cc104eec4fed2ddf58d2a7e2e488283371f96bab9b94ae8
+#6 resolve cgr.dev/chainguard/python:latest@sha256:dbf4eef72b07e2112cc104eec4fed2ddf58d2a7e2e488283371f96bab9b94ae8 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 22.11kB done
+#7 DONE 0.0s
+
+#8 [runtime 2/4] COPY --from=builder /opt/venv /opt/venv
+#8 CACHED
+
+#9 [runtime 3/4] COPY app /app/app
+#9 CACHED
+
+#10 [builder 2/3] COPY requirements.txt /tmp/requirements.txt
+#10 CACHED
+
+#11 [builder 3/3] RUN python -m venv /opt/venv  && /opt/venv/bin/pip install --require-hashes --no-deps --only-binary=:all: -r /tmp/requirements.txt  && /opt/venv/bin/python -m pip uninstall -y pip
+#11 CACHED
+
+#12 [runtime 4/4] WORKDIR /app
+#12 CACHED
+
+#13 exporting to image
+#13 exporting layers 0.0s done
+#13 exporting manifest sha256:717cea5745f513d7dfb4795ea8fe1f5e90144a317a02f1660a218c21ccae15e4 done
+#13 exporting config sha256:bf0b9297713ed9623d3face93bf06d8b192fc214abc08591711989fe06d71911 done
+#13 exporting attestation manifest sha256:916478a5ef3462cb7b76c9ac29b59073e27d08cbd2d62276e26dbd4f348ae8e7 done
+#13 exporting manifest list sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4
+#13 exporting manifest list sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4 done
+#13 naming to docker.io/library/atlas-demo-api:0.1.0-2906a6d47c5d done
+#13 unpacking to docker.io/library/atlas-demo-api:0.1.0-2906a6d47c5d done
+#13 DONE 0.1s
+[atlas-build] built atlas-demo-api:0.1.0-2906a6d47c5d  image-id=sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4
+[atlas-push] pushed localhost:5001/atlas-demo-api:0.1.0-2906a6d47c5d -> localhost:5001/atlas-demo-api@sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4
+[atlas-build] built and pushed: localhost:5001/atlas-demo-api@sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4
+localhost:5001/atlas-demo-api@sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4
+[atlas-demo] ▶ SBOM
+[atlas-sbom] sbom localhost:5001/atlas-demo-api@sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4
+[atlas-sbom] SBOM for localhost:5001/atlas-demo-api@sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4
+[atlas-sbom] 45 packages -> /home/atlasadmin/atlas-repro/build/supply-chain/e0296a5f6fee/sbom.{spdx,cdx}.json
+/home/atlasadmin/atlas-repro/build/supply-chain/e0296a5f6fee
+[atlas-demo] ▶ vulnerability scan + gate
+[atlas-scan] scan localhost:5001/atlas-demo-api@sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4
+[atlas-scan] updating the vulnerability database
+  Path:      /home/atlasadmin/.cache/grype/db/6/vulnerability.db
+  Schema:    v6.1.10
+  Built:     2026-12-07T06:29:24Z
+  From:      https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-12-07T00:24:14Z_1796624964.tar.zst?checksum=sha256%3A78c2acbe4df16b06bb03f7803e072cd852fcbfc24024b961954e92a123455205
+  Status:    valid
+[atlas-scan] scanning registry:localhost:5001/atlas-demo-api@sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4
+[atlas-gate] PASS: critical=0 high=0 medium=1 low=1 unfixed=3 blocking=0 waived=0 ignored_exceptions=0
+[atlas-scan] reports: /home/atlasadmin/atlas-repro/build/supply-chain/e0296a5f6fee/gate.md, /home/atlasadmin/atlas-repro/build/supply-chain/e0296a5f6fee/gate.json, /home/atlasadmin/atlas-repro/build/supply-chain/e0296a5f6fee/grype.json, /home/atlasadmin/atlas-repro/build/supply-chain/e0296a5f6fee/grype.table.txt
+[atlas-demo] ▶ sign + attest
+[atlas-sign] sign localhost:5001/atlas-demo-api@sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4
+[atlas-sign] gate PASS and SBOM present for localhost:5001/atlas-demo-api@sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4
+[atlas-sign] image signed
+[atlas-sign] attestation attached: SBOM (SPDX) (spdxjson)
+[atlas-sign] attestation attached: SLSA v1 provenance (local) (slsaprovenance1)
+[atlas-sign] attestation attached: vulnerability gate result (https://atlas.local/attestations/vuln-gate/v1)
+[atlas-sign] done -> /home/atlasadmin/atlas-repro/build/supply-chain/e0296a5f6fee/signing.json
+[atlas-demo] ▶ verify
+[atlas-verify] verify localhost:5001/atlas-demo-api@sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4
+[atlas-verify] PASS signature  "docker-manifest-digest":"sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4"
+[atlas-verify] PASS attestation spdxjson
+[atlas-verify] PASS attestation slsaprovenance1
+[atlas-verify] PASS attestation https://atlas.local/attestations/vuln-gate/v1 verdict=PASS
+[atlas-verify] VERIFIED localhost:5001/atlas-demo-api@sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4
+[atlas-demo] ▶ build + push the Scenario D fixture
+[atlas-build] ▶ build Scenario D fixture (known-vulnerable, never deployed)
+sha256:58883e29afbd93b12204055bbdf2f9bc28376610a731f071ad33a16c94ca598f
+[atlas-push] pushed localhost:5001/atlas-test-vulnerable:fixture -> localhost:5001/atlas-test-vulnerable@sha256:58883e29afbd93b12204055bbdf2f9bc28376610a731f071ad33a16c94ca598f
+[atlas-build] built and pushed: localhost:5001/atlas-test-vulnerable@sha256:58883e29afbd93b12204055bbdf2f9bc28376610a731f071ad33a16c94ca598f
+localhost:5001/atlas-test-vulnerable@sha256:58883e29afbd93b12204055bbdf2f9bc28376610a731f071ad33a16c94ca598f
+[atlas-demo] ▶ platform + deployment
+[atlas-deploy] ▶ registry + kind cluster
+[atlas-registry-tls] CA trusted by the system store and Docker; fingerprint DE:45:A6:A5:AF:D7:48:42:80:A5:58:B8:15:B2:DC:A9:A5:25:52:B0:1C:16:1B:80:98:BE:51:25:3C:AA:72:14
+[atlas-registry] already running (TLS) on 127.0.0.1:5001
+[atlas-registry] healthy: https://localhost:5001/v2/ (certificate verified against the ATLAS CA)
+[atlas-cluster] creating cluster 'atlas' (this pulls the node image the first time)
+Creating cluster "atlas" ...
+ • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...
+ ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️
+ • Preparing nodes 📦 📦   ...
+ ✓ Preparing nodes 📦 📦 
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+ • Joining worker nodes 🚜  ...
+ ✓ Joining worker nodes 🚜
+ • Waiting ≤ 3m0s for control-plane = Ready ⏳  ...
+ ✓ Waiting ≤ 3m0s for control-plane = Ready ⏳
+ • Ready after 11s 💚
+Set kubectl context to "kind-atlas"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-atlas
+
+Have a question, bug, or feature request? Let us know! https://kind.sigs.k8s.io/#community 🙂
+[atlas-cluster] nodes configured to pull from https://atlas-registry:5000 (pull/resolve only, ATLAS CA)
+NAME                  STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION              CONTAINER-RUNTIME
+atlas-control-plane   Ready    control-plane   23s   v1.37.0   172.18.0.3    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-155-generic (amd64)   containerd://2.3.4
+atlas-worker          Ready    <none>          13s   v1.37.0   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   6.8.0-155-generic (amd64)   containerd://2.3.4
+[atlas-cluster] API server: https://127.0.0.1:35217
+[atlas-deploy] ▶ Kyverno (chart verified first)
+[atlas-kyverno] chart 3.10.0: sha256 OK, signature OK (signer https://github.com/kyverno/kyverno/.github/workflows/release-publish.yaml@refs/tags/v1.20.0)
+Release "kyverno" does not exist. Installing it now.
+NAME: kyverno
+LAST DEPLOYED: Tue Dec  8 02:17:44 2026
+NAMESPACE: kyverno
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+NOTES:
+Chart version: 3.10.0
+Kyverno version: v1.20.0
+
+Thank you for installing kyverno! Your release is named kyverno.
+
+The following components have been installed in your cluster:
+- CRDs
+- Admission controller
+- Reports controller
+- Cleanup controller
+- Background controller
+
+
+⚠️  WARNING: Setting the admission controller replica count below 2 means Kyverno is not running in high availability mode.
+
+
+⚠️  WARNING: PolicyExceptions are disabled by default. To enable them, set '--enablePolicyException' to true.
+⚠️  WARNING: The legacy kyverno.io policy types are deprecated and will be removed in a future release. Migrate to their policies.kyverno.io replacements:
+    - ClusterPolicy / Policy → ValidatingPolicy, MutatingPolicy, GeneratingPolicy, ImageValidatingPolicy (and their namespaced variants)
+    - ClusterCleanupPolicy / CleanupPolicy → DeletingPolicy / NamespacedDeletingPolicy
+    - PolicyException (kyverno.io) → PolicyException (policies.kyverno.io)
+    See https://kyverno.io/docs/guides/migration-to-cel/ for the migration guide.
+
+💡 Note: There is a trade-off when deciding which approach to take regarding Namespace exclusions. Please see the documentation at https://kyverno.io/docs/installation/#security-vs-operability to understand the risks.
+NAME                            READY   UP-TO-DATE   AVAILABLE   AGE
+kyverno-admission-controller    1/1     1            1           108s
+kyverno-background-controller   1/1     1            1           108s
+kyverno-cleanup-controller      1/1     1            1           108s
+kyverno-reports-controller      1/1     1            1           108s
+[atlas-deploy] ▶ render policies and workload
+[atlas-render] policies -> /home/atlasadmin/atlas-repro/build/deploy/policies (key ede7f1a5e3069e4d…, from /home/atlasadmin/.atlas-keys-repro2/cosign.pub)
+[atlas-render] workload -> /home/atlasadmin/atlas-repro/build/deploy/atlas-demo.yaml (image atlas-registry:5000/atlas-demo-api@sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4)
+[atlas-deploy] ▶ apply admission policies
+imagevalidatingpolicy.policies.kyverno.io/atlas-require-signed-images created
+validatingpolicy.policies.kyverno.io/atlas-restrict-image-registries created
+validatingpolicy.policies.kyverno.io/atlas-require-image-digest created
+validatingpolicy.policies.kyverno.io/atlas-require-run-as-non-root created
+validatingpolicy.policies.kyverno.io/atlas-disallow-privileged created
+validatingpolicy.policies.kyverno.io/atlas-disallow-host-access created
+validatingpolicy.policies.kyverno.io/atlas-require-resources created
+[atlas-deploy] ▶ wait for policies to be ready
+validatingpolicy.policies.kyverno.io/atlas-disallow-host-access condition met
+validatingpolicy.policies.kyverno.io/atlas-disallow-privileged condition met
+validatingpolicy.policies.kyverno.io/atlas-require-image-digest condition met
+validatingpolicy.policies.kyverno.io/atlas-require-resources condition met
+validatingpolicy.policies.kyverno.io/atlas-require-run-as-non-root condition met
+validatingpolicy.policies.kyverno.io/atlas-restrict-image-registries condition met
+imagevalidatingpolicy.policies.kyverno.io/atlas-require-signed-images condition met
+[atlas-deploy] ▶ deploy the reference workload
+namespace/atlas-demo created
+serviceaccount/atlas-demo-api created
+deployment.apps/atlas-demo-api created
+service/atlas-demo-api created
+[atlas-deploy] ▶ wait for rollout
+Waiting for deployment "atlas-demo-api" rollout to finish: 0 of 2 updated replicas are available...
+Waiting for deployment "atlas-demo-api" rollout to finish: 1 of 2 updated replicas are available...
+deployment "atlas-demo-api" successfully rolled out
+NAME                             READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                                                       SELECTOR
+deployment.apps/atlas-demo-api   2/2     2            2           10s   api          atlas-registry:5000/atlas-demo-api@sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4   app.kubernetes.io/name=atlas-demo-api
+
+NAME                                READY   STATUS    RESTARTS   AGE   IP           NODE           NOMINATED NODE   READINESS GATES
+pod/atlas-demo-api-c9b84cd6-2cpqj   1/1     Running   0          9s    10.244.1.8   atlas-worker   <none>           <none>
+pod/atlas-demo-api-c9b84cd6-ffsr9   1/1     Running   0          9s    10.244.1.7   atlas-worker   <none>           <none>
+[atlas-deploy] deployed atlas-registry:5000/atlas-demo-api@sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4
+[atlas-demo] ▶ test suites
+[atlas-test] suite unit: PASS
+[atlas-test] suite scenario-d: PASS
+[atlas-test] suite supply-chain: PASS
+[atlas-test] suite admission: PASS
+# ATLAS test report
+
+- Date: 2026-12-08T01:21:04Z
+- Source: 2906a6d47c5de4b5161ca64d20a27f6823751728
+- Application image: localhost:5001/atlas-demo-api@sha256:e0296a5f6fee1179b9e9ec3414e24bb4fd10c6e04fe3f0f5496834f65ad568c4
+- Signing key: ede7f1a5e3069e4d…
+
+| Suite | Result | Log |
+|---|---|---|
+| unit | PASS | `build/test-results/unit.log` |
+| scenario-d | PASS | `build/test-results/scenario-d.log` |
+| supply-chain | PASS | `build/test-results/supply-chain.log` |
+| admission | PASS | `build/admission/summary.md` |
+[atlas-demo] demonstration complete: /home/atlasadmin/atlas-repro/build/test-report.md
+repro-rc=0
+dirty-files-after=0
+Tue Dec  8 01:21:04 UTC 2026
