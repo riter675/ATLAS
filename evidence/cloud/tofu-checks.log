@@ -1,0 +1,26 @@
+# OpenTofu Azure extension — static checks and offline tests, 2026-12-08T01:27:55Z
+OpenTofu v1.13.11
+on linux_amd64
+
+$ tofu fmt -check -recursive
+exit code: 0
+
+$ tofu init -backend=false
+- Finding hashicorp/azurerm versions matching "~> 5.16"...
+- Installing hashicorp/azurerm v5.16.0...
+- Installed hashicorp/azurerm v5.16.0 (signed, key ID 0C0AF313E5FD9F80)
+
+$ tofu validate
+Success! The configuration is valid.
+exit code: 0
+
+$ tofu test   (mock_provider azurerm: no credentials, no API calls)
+tests/azure.tftest.hcl... pass
+  run "least_privilege_plan"... pass
+  run "legacy_subject_format_accepted"... pass
+  run "branch_subject_rejected"... pass
+  run "wildcard_subject_rejected"... pass
+  run "bad_subscription_rejected"... pass
+
+Success! 5 passed, 0 failed.
+exit code: 0

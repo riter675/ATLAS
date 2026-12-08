@@ -34,3 +34,11 @@ Thumbs.db
 /.atlas-last-ref
 /.atlas-source
 /build-repro/
+
+# OpenTofu: state and local inputs never committed (the lock file IS committed)
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+*.auto.tfvars
+crash.log
