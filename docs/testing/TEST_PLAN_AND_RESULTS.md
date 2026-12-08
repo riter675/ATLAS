@@ -87,6 +87,6 @@ Evidence is in `evidence/reproduction/`:
 ### 3.3 Not covered
 
 - **VM provisioning** (Phase 1) was not re-executed: it includes manual installer steps and a password that only the owner types. It is documented step by step in `docs/installation/`.
-- **The GitHub Actions workflow** has not run on GitHub. There is no remote yet (`docs/ci/CI_PIPELINE.md`).
+- **The GitHub Actions workflow** is not part of this local reproduction. It ran separately on GitHub after publication: `evidence/ci/first-github-run.md`.
 - **The CA and registry** were reused in the reproduction, not recreated.
 - **Performance and load:** out of scope.

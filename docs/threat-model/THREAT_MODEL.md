@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: the path from source code to a running Pod, as built in ATLAS (local VM and, once run, CI). The method is STRIDE per element. Each threat names its control, the evidence that the control works, and what remains. Residual risk is stated, not hidden.
+Scope: the path from source code to a running Pod, as built in ATLAS (local VM and GitHub Actions CI). The method is STRIDE per element. Each threat names its control, the evidence that the control works, and what remains. Residual risk is stated, not hidden.
 
 ## 1. Assets
 
@@ -37,8 +37,8 @@ Scope: the path from source code to a running Pod, as built in ATLAS (local VM a
 | T8 | Denial of service | A workload starves the node | Requests and limits required (policy 70) | `x-no-resources` rejected | Limits are not quotas: no ResourceQuota per namespace |
 | T9 | Denial of service | Kyverno unavailable | `failurePolicy: Fail`: no admission without evaluation (fail closed) | Observed when signatures could not be fetched (Phase 5): rejection, not admission | Availability: single replica in the lab (production: 3 replicas + PDB) |
 | T10 | Spoofing / Info. disclosure | Theft of the local signing key | Key outside the repo, directory mode 700, password generated and never printed; CI uses keyless OIDC (no key exists) | `atlas-doctor` checks modes; `.gitignore` excludes keys; a manual secret grep ran before each commit (not automated) | The local key and the build share one VM; no HSM/KMS; no transparency log for local signatures |
-| T11 | Repudiation | "Who approved this image, and from which commit?" | Signature tied to the gate verdict attestation; provenance with commit and inputs; `sign.sh` refuses non-SHA and `-dirty` revisions; action log | Reproduction attempt 1: dirty build refused | Local provenance is SLSA Build L1 (self-asserted). CI provenance (L2) is not yet run. |
-| T12 | Tampering | Malicious pull request alters the pipeline to sign its own code | PR jobs have a read-only token, no signing, no publication; signing only on `main`, in environment `release` | Workflow `permissions:` blocks; zizmor 0 findings | Requires branch protection and environment reviewers on GitHub, to be configured by the owner |
+| T11 | Repudiation | "Who approved this image, and from which commit?" | Signature tied to the gate verdict attestation; provenance with commit and inputs; `sign.sh` refuses non-SHA and `-dirty` revisions; action log | Reproduction attempt 1: dirty build refused | Local provenance is SLSA Build L1 (self-asserted). CI provenance is SLSA Build L2, verified (`evidence/ci/first-github-run.md`). |
+| T12 | Tampering | Malicious pull request alters the pipeline to sign its own code | PR jobs have a read-only token, no signing, no publication; signing only on `main`, in environment `release` | Workflow `permissions:` blocks; zizmor 0 findings | Requires branch protection and environment reviewers on GitHub, not yet configured by the owner |
 | T13 | Tampering | New CVE in an image already running | — (admission is point in time) | — | **Open.** Periodic rescans and Kyverno background reports are planned. |
 | T14 | Info. disclosure | Secrets leaking into images, logs or the repository | `.dockerignore` allow-list; `.gitignore` for keys, tfvars and state; no secret in CI (OIDC); app logs never contain headers or bodies | Manual secret grep before each commit; zizmor | No automated secret scanner (gitleaks or similar) in CI yet |
 | T15 | Spoofing | Registry or API server impersonated on the network | Registry TLS from a private CA, verified by Docker, containerd, Kyverno and tools; API server and registry bound to 127.0.0.1 | `start-registry.sh` health check over verified TLS | The private CA key sits on the VM |

@@ -57,9 +57,10 @@ Summary of the runs:
 
 ## What I would do next, and what I don't claim
 
-- **Not yet proven.** The CI pipeline has not run on GitHub. The Azure extension has not been applied. Local provenance is self-asserted, which is SLSA Build L1, and I do not claim more.
+- **Proven on GitHub.** After publication, the CI pipeline built, gated and signed the image keyless, and GitHub's SLSA Build L2 provenance verified independently with Cosign. A verification with another workflow identity was refused.
+- **Not yet proven.** The cluster does not admit CI-built images yet. The Azure extension has not been applied. Local provenance is self-asserted, which is SLSA Build L1, and I do not claim more.
 - **Next steps.**
-  - Run CI, then add a keyless attestor to the admission policy.
+  - Add a keyless attestor to the admission policy, so CI-built images are admitted.
   - Rescan released images on a schedule.
   - Add secret scanning.
   - Reach SLSA L3 with an isolated build workflow.

@@ -2,7 +2,7 @@
 
 Phase 6 of ATLAS. Workflow: [`.github/workflows/supply-chain.yml`](../../.github/workflows/supply-chain.yml).
 
-> **Status, stated precisely.** The workflow is written, statically checked (actionlint, zizmor, ShellCheck: no findings) and every script it calls has been exercised on `atlas-node-01`. **It has not run on GitHub yet**: the repository has no remote, and pushing needs the owner's explicit approval. The keyless signing, GHCR push, artifact attestation and `gh attestation verify` steps can only be proven by a real run. Until then they are *implemented, not tested*.
+> **Status, stated precisely.** The workflow is statically checked (actionlint, zizmor, ShellCheck: no findings) and **ran successfully on GitHub** on 2026-12-08 (reference run [47965853034](https://github.com/riter675/ATLAS/actions/runs/47965853034), commit `6fb2db6`). Keyless signing, the GHCR push, the artifact attestation and `gh attestation verify` all passed. The signature, attestations and SLSA provenance were then verified again outside GitHub Actions, including a negative identity test: [`evidence/ci/first-github-run.md`](../../evidence/ci/first-github-run.md). Not yet exercised: the pull-request path (`pr-check`), and the admission of CI-built images (§7).
 
 ## 1. What runs, and when
 

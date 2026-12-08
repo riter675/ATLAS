@@ -13,7 +13,7 @@ Every claim below links to the raw output of a real run in [`evidence/`](evidenc
   - Cosign signs only gate-approved digests and attaches the SBOM, gate-verdict and provenance attestations.
   - Seven fail-closed Kyverno policies verify all of it at admission.
 - **What it is not, yet.**
-  - The GitHub Actions pipeline (keyless signing, GitHub provenance) is written and lint-clean, but has not run on GitHub.
+  - The GitHub Actions pipeline runs and signs keyless, with SLSA Build L2 provenance ([first run](evidence/ci/first-github-run.md)), but the cluster does not admit CI-built images yet.
   - The Azure extension is written and tested offline, but has not been applied.
   - Local provenance is SLSA Build L1. See [status and limitations](docs/STATUS_LIMITATIONS_ROADMAP.md).
 
@@ -137,7 +137,7 @@ All are documented where they occurred.
 ## Limitations
 
 - **Local signing** uses a key that lives on the build VM, with no transparency log, and its provenance is SLSA Build L1.
-- **CI** keyless signing and L2 provenance are implemented but **not yet run**.
+- **CI** keyless signing and L2 provenance work and verify, but the admission policy trusts only the local key, so CI-built images are **not admitted** yet.
 - **Admission** is a point-in-time check: no rescanning of running images yet, and no runtime detection.
 - **Lab scale**: single node, single Kyverno replica (fail closed, so an outage blocks deployments).
 
@@ -145,7 +145,7 @@ Full list: [STATUS_LIMITATIONS_ROADMAP.md](docs/STATUS_LIMITATIONS_ROADMAP.md).
 
 ## Roadmap
 
-1. Run the CI pipeline on GitHub and add the keyless attestor to the admission policy.
+1. Add the keyless attestor to the admission policy, and protect `main` and the `release` environment.
 2. Scheduled rescans of released digests.
 3. Secret scanning and dependency review on pull requests.
 4. SLSA Build L3 through an isolated reusable workflow.

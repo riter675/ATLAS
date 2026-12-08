@@ -22,10 +22,11 @@ Four statuses, used consistently across the repository:
 | Kyverno admission: 7 policies, fail closed | **Tested** | 12/12 cases on every run (Phase 5 reference run, Phase 7 demo, main and fresh-clone runs) |
 | One-command demo, `atlas-*` commands | **Tested** | `bin/atlas-demo` runs, `evidence/validation/` |
 | Reproduction from a fresh clone with another signing key | **Tested** | `evidence/reproduction/` (attempt 1 failed and was fixed; attempt 2 passed) |
-| GitHub Actions pipeline (keyless signing, GitHub provenance) | **Implemented**: never run on GitHub | No remote repository yet; static checks 0 findings |
-| SLSA Build L2 for CI-built images | **Implemented**, not demonstrated | Claimable only after a successful run (GitHub's documentation: attestations give L2) |
+| GitHub Actions pipeline (keyless signing, GitHub provenance) | **Tested** on `main`; PR path not yet exercised | Run 47965853034 and independent re-verification: `evidence/ci/first-github-run.md` |
+| SLSA Build L2 for CI-built images | **Tested** | GitHub artifact attestation (L2 per GitHub's documentation), verified with Cosign outside GitHub: `evidence/ci/first-github-run.md` |
 | Azure extension (ACR + OIDC identity) | **Implemented**: never applied | `tofu validate` and 5/5 offline tests; no subscription used |
-| Kyverno attestor for CI (keyless) images | **Planned** | `CI_PIPELINE.md` §7 |
+| Kyverno attestor for CI (keyless) images | **Planned** | `CI_PIPELINE.md` §7; CI images are signed and verifiable, but the cluster does not admit them yet |
+| Branch protection and `release` environment reviewers | **Planned** (GitHub settings, owner) | Threat T12 |
 | SLSA Build L3 (isolated reusable workflow) | **Planned** | — |
 | Continuous rescanning of running images | **Planned** | Threat T13 |
 | Secret scanning in CI | **Planned** | Threat T14 |
@@ -37,7 +38,7 @@ Four statuses, used consistently across the repository:
 
 - The local demo key lives on the build VM, with no HSM or KMS and no transparency log. A compromised VM can sign anything.
 - Local provenance is SLSA Build L1 only.
-- Only CI signing, once run, removes these two limits.
+- CI signing removes these two limits for CI-built images (keyless, transparency log, SLSA Build L2). The cluster does not admit those images yet (roadmap item 1).
 
 **Scanning**
 
@@ -68,9 +69,7 @@ Four statuses, used consistently across the repository:
 
 In order of value to the project's question ("can anything unapproved reach the cluster?"):
 
-1. **Run the CI pipeline on GitHub.** Then:
-   - add a keyless attestor (workflow identity) to the Kyverno policy, so that CI-built images are admitted;
-   - record the first real SLSA L2 provenance verification.
+1. **Admit CI-built images.** The pipeline has run on GitHub and its L2 provenance is verified (`evidence/ci/first-github-run.md`). Next: add a keyless attestor (workflow identity) and GHCR to the Kyverno policies, and protect `main` and the `release` environment on GitHub.
 2. **Rescanning.** A scheduled workflow re-scans the released digests and opens an issue (or revokes approval) when the gate result changes.
 3. **Secret scanning and dependency review** on pull requests.
 4. **Reusable, isolated build workflow** to reach SLSA Build L3.
