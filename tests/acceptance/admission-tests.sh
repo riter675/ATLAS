@@ -70,7 +70,12 @@ for f in "$MANIFESTS"/*.yaml; do
     kubectl -n "$NS" rollout status "deploy/atlas-test-$name" --timeout=120s >> "$OUT/$name.txt" 2>&1 || actual="ALLOWED (not Ready)"
   else
     actual=REJECTED
-    denied_by=$(echo "$out" | grep -oE 'atlas-[a-z-]+' | grep -vE '^atlas-(test|demo|registry)' | sort -u | paste -sd, -)
+    # Only names Kyverno reports as "Policy <name> failed" count as a denial. "error" (the policy
+    # could not be evaluated: fail-closed, but not the control under test) is marked as such, and
+    # paths or resource names elsewhere in the message are ignored.
+    denied_by=$(echo "$out" | grep -oE 'Policy atlas-[a-z-]+ (failed|error)' \
+      | sed -E 's/^Policy ([a-z-]+) failed$/\1/; s/^Policy ([a-z-]+) error$/\1(evaluation-error)/' \
+      | sort -u | paste -sd, -)
     [[ -z "$denied_by" ]] && denied_by="(not a policy denial)"
   fi
   if [[ "$actual" == "$expected" && ( -z "$exp_policy" || ",$denied_by," == *",$exp_policy,"* ) ]]; then res=OK; else res="**MISMATCH**"; failures=$((failures+1)); fi
