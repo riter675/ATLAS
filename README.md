@@ -2,7 +2,7 @@
 
 ATLAS builds, scans, signs and deploys a containerised service so that **nothing unapproved can run in the cluster**. Kubernetes and Kyverno are the components that refuse it: an unsigned, tampered, vulnerable or non-compliant workload is rejected cryptographically at admission, not merely flagged in a report.
 
-Every claim below links to the raw output of a real run in [`evidence/`](evidence/). Where something is prepared but has not run, it says so.
+Every claim below links to the raw output of a real run in [`evidence/`](evidence/). Where something is prepared but has not run, it says so. Evidence recorded before the first push cites the original commit identifiers; [COMMIT_MAP.md](evidence/COMMIT_MAP.md) maps them to this history.
 
 ## Executive summary
 
