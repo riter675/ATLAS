@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# atlas-doctor — check that this machine can run the ATLAS demonstration.
+#   atlas-doctor
+# Checks the OS, every tool against infrastructure/vm/toolchain.lock, Docker, the signing key,
+# the registry CA and registry, the cluster, and leftovers that must not stay (temporary sudo
+# rule). Read-only. Exit 0 when nothing is FAIL (WARN does not fail).
+set -uo pipefail
+ATLAS_TOOL=atlas-doctor
+# shellcheck source=../scripts/lib/cli.sh
+source "$(dirname "$(readlink -f "$0")")/../scripts/lib/cli.sh"
+# shellcheck source=../infrastructure/vm/toolchain.lock
+source "$ATLAS_ROOT/infrastructure/vm/toolchain.lock"
+
+fails=0; warns=0
+ok()   { printf '  OK    %s\n' "$*"; }
+warn() { printf '  WARN  %s\n' "$*"; warns=$((warns+1)); }
+bad()  { printf '  FAIL  %s\n' "$*"; fails=$((fails+1)); }
+ver()  { # name expected actual
+  if [[ "$3" == *"$2"* ]]; then ok "$1 $2"; else bad "$1: expected $2, found '${3:-not installed}'"; fi
+}
+
+echo "System"
+. /etc/os-release 2>/dev/null
+[[ "${VERSION_ID:-}" == 24.04 ]] && ok "$PRETTY_NAME" || warn "${PRETTY_NAME:-unknown OS}: the reference platform is Ubuntu 24.04"
+free_gb=$(df -BG --output=avail "$ATLAS_ROOT" | tail -1 | tr -dc 0-9)
+(( free_gb >= 10 )) && ok "${free_gb} GB free" || bad "${free_gb} GB free: at least 10 GB needed"
+
+echo "Toolchain (pinned in toolchain.lock)"
+ver cosign  "$COSIGN_VERSION"  "$(cosign version 2>/dev/null | awk '/^GitVersion/{print $2}')"
+ver syft    "$SYFT_VERSION"    "$(syft version 2>/dev/null | awk '/^Version/{print $2}')"
+ver grype   "$GRYPE_VERSION"   "$(grype version 2>/dev/null | awk '/^Version/{print $2}')"
+ver kubectl "$KUBECTL_VERSION" "$(kubectl version --client -o json 2>/dev/null | jq -r .clientVersion.gitVersion)"
+ver kind    "$KIND_VERSION"    "$(kind version 2>/dev/null)"
+ver helm    "$HELM_VERSION"    "$(helm version --short 2>/dev/null)"
+ver kyverno "$KYVERNO_VERSION" "$(kyverno version 2>/dev/null | awk '/Version/{print $2; exit}')"
+ver tofu    "$TOFU_VERSION"    "$(tofu version 2>/dev/null | head -1)"
+for t in docker jq curl openssl python3 git; do command -v "$t" >/dev/null && ok "$t present" || bad "$t missing"; done
+python3 -c 'import yaml' 2>/dev/null && ok "python3-yaml present" || bad "python3-yaml missing (apt install python3-yaml)"
+
+echo "Docker"
+if docker info >/dev/null 2>&1; then ok "daemon reachable ($(docker version -f '{{.Server.Version}}'))"
+else bad "daemon not reachable by $(id -un) (is the user in the docker group?)"; fi
+
+echo "Signing identity ($ATLAS_KEY_DIR)"
+if [[ -f "$ATLAS_KEY_DIR/cosign.key" ]]; then
+  perms=$(stat -c %a "$ATLAS_KEY_DIR"); [[ "$perms" == 700 ]] && ok "key directory mode 700" || bad "key directory mode $perms (must be 700)"
+  ok "private key present; public key fingerprint $(key_fingerprint "$ATLAS_KEY_DIR/cosign.pub" | cut -c1-16)…"
+  [[ -f "$ATLAS_KEY_DIR/signing-config.json" ]] && ok "offline signing config present" || bad "signing-config.json missing"
+else warn "no signing key yet: atlas-demo creates one (scripts/security/init-signing-key.sh)"; fi
+
+echo "Registry"
+[[ -f "$ATLAS_TLS_DIR/ca.crt" ]] && ok "registry CA present ($ATLAS_TLS_DIR)" || warn "registry CA not created yet (atlas-deploy creates it)"
+if curl -fs "https://localhost:${ATLAS_REGISTRY_PORT:-5001}/v2/" >/dev/null 2>&1; then ok "registry answers over verified TLS"
+else warn "registry not running (atlas-deploy starts it)"; fi
+
+echo "Cluster"
+if grep -qx atlas < <(kind get clusters 2>/dev/null); then ok "kind cluster 'atlas' exists"
+  kubectl -n kyverno get deploy kyverno-admission-controller >/dev/null 2>&1 && ok "Kyverno installed" || warn "Kyverno not installed"
+else warn "no cluster yet (atlas-deploy creates it)"; fi
+
+echo "Hygiene"
+if [[ -e /etc/sudoers.d/90-atlas-automation ]]; then warn "temporary passwordless sudo rule present: remove it when the project ends"
+else ok "no temporary sudo rule"; fi
+
+echo; echo "doctor: $fails FAIL, $warns WARN"
+log "doctor: $fails FAIL, $warns WARN"
+exit $(( fails > 0 ))

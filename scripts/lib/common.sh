@@ -5,11 +5,46 @@ ATLAS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ATLAS_REGISTRY="${ATLAS_REGISTRY:-localhost:5001}"
 ATLAS_KEY_DIR="${ATLAS_KEY_DIR:-$HOME/.atlas-keys}"
 ATLAS_OUT_ROOT="${ATLAS_OUT_ROOT:-$ATLAS_ROOT/build/supply-chain}"
+# Registry CA: platform infrastructure, kept apart from the signing identity (ATLAS_KEY_DIR) so
+# a different signer can use the same registry.
+ATLAS_TLS_DIR="${ATLAS_TLS_DIR:-$HOME/.atlas-keys/registry-tls}"
+# Image references produced by one run (app.ref, vulnerable.ref, tampered.ref).
+ATLAS_STATE_DIR="${ATLAS_STATE_DIR:-$ATLAS_ROOT/build/state}"
+# Registry name as seen from inside the kind cluster.
+ATLAS_REGISTRY_INTERNAL="${ATLAS_REGISTRY_INTERNAL:-atlas-registry:5000}"
 
-log()  { printf '[%s] %s\n' "${ATLAS_TOOL:-atlas}" "$*" >&2; }
-fail() { printf '[%s] ERROR: %s\n' "${ATLAS_TOOL:-atlas}" "$1" >&2; exit "${2:-1}"; }
+# Messages go to stderr; when ATLAS_LOG is set (the bin/atlas-* commands set it), they are
+# also appended there with a UTC timestamp, so a run leaves an action log behind.
+_atlas_logline() {
+  printf '[%s] %s\n' "${ATLAS_TOOL:-atlas}" "$1" >&2
+  [[ -z "${ATLAS_LOG:-}" ]] || printf '%s [%s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${ATLAS_TOOL:-atlas}" "$1" >> "$ATLAS_LOG"
+}
+log()  { _atlas_logline "$*"; }
+fail() { _atlas_logline "ERROR: $1"; exit "${2:-1}"; }
 
 require() { for c in "$@"; do command -v "$c" >/dev/null || fail "missing prerequisite: $c" 2; done; }
+
+# The public key that verifies local signatures: ATLAS_PUBLIC_KEY if set, else the key next to
+# the private key that signs (ATLAS_KEY_DIR), else the one committed in the repository.
+signing_public_key() {
+  local k
+  for k in "${ATLAS_PUBLIC_KEY:-}" "$ATLAS_KEY_DIR/cosign.pub" "$ATLAS_ROOT/supply-chain/signing/cosign.pub"; do
+    [[ -n "$k" && -f "$k" ]] && { echo "$k"; return 0; }
+  done
+  fail "no signing public key found (run scripts/security/init-signing-key.sh)" 2
+}
+key_fingerprint() { openssl pkey -pubin -in "$1" -outform DER | sha256sum | cut -d' ' -f1; }
+
+# State files shared by the atlas-* commands.
+state_set() { mkdir -p "$ATLAS_STATE_DIR"; echo "$2" > "$ATLAS_STATE_DIR/$1"; }
+state_get() {
+  local v; v=$(cat "$ATLAS_STATE_DIR/$1" 2>/dev/null || true)
+  [[ -n "$v" ]] || fail "no $1 recorded in $ATLAS_STATE_DIR (run the step that produces it first)" 2
+  echo "$v"
+}
+
+# localhost:5001/repo@sha256:x  ->  atlas-registry:5000/repo@sha256:x  (same bytes, cluster name)
+in_cluster_ref() { echo "$ATLAS_REGISTRY_INTERNAL/${1#*/}"; }
 
 # ---- minimal OCI distribution client (HTTPS only, certificate always verified) ---------------
 # `docker buildx imagetools` hard-codes plain HTTP for localhost registries and ignores the

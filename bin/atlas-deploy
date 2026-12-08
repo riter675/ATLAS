@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# atlas-deploy — bring up the local platform and deploy the signed application.
+#   atlas-deploy [registry/repo@sha256:...]     (default: build/state/app.ref)
+# Steps (each idempotent): registry over TLS, kind cluster, Kyverno from a verified chart,
+# policies rendered with this environment's public key, the reference workload rendered with
+# the signed digest. Kyverno decides admission: if the image is not signed, this fails.
+set -euo pipefail
+ATLAS_TOOL=atlas-deploy
+# shellcheck source=../scripts/lib/cli.sh
+source "$(dirname "$(readlink -f "$0")")/../scripts/lib/cli.sh"
+require kind kubectl helm docker
+
+ref="${1:-$(state_get app.ref)}"
+step "registry + kind cluster"             bash "$S/deploy/create-cluster.sh"
+step "Kyverno (chart verified first)"      bash "$S/deploy/install-kyverno.sh"
+step "render policies and workload"        bash "$S/deploy/render.sh" "$ref"
+step "apply admission policies"            kubectl apply -f "$ATLAS_ROOT/build/deploy/policies/"
+step "wait for policies to be ready"       kubectl wait --for=jsonpath='{.status.conditionStatus.ready}'=true \
+                                             validatingpolicies,imagevalidatingpolicies --all --timeout=180s
+step "deploy the reference workload"       kubectl apply -f "$ATLAS_ROOT/build/deploy/atlas-demo.yaml"
+step "wait for rollout"                    kubectl -n atlas-demo rollout status deploy/atlas-demo-api --timeout=180s
+kubectl -n atlas-demo get deploy,pods -o wide
+log "deployed $(in_cluster_ref "$ref")"

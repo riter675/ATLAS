@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# atlas-sign — sign the digest and attach SBOM, provenance and gate attestations (gate must be PASS).
+#   atlas-sign [registry/repo@sha256:...]     (default: build/state/app.ref)
+# Thin wrapper over scripts/security/sign.sh; same arguments, same exit codes.
+set -euo pipefail
+ATLAS_TOOL=atlas-sign
+# shellcheck source=../scripts/lib/cli.sh
+source "$(dirname "$(readlink -f "$0")")/../scripts/lib/cli.sh"
+
+ref="${1:-$(state_get app.ref)}"; shift || true
+log "sign $ref"
+exec bash "$S/security/sign.sh" "$ref" "$@"

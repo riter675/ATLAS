@@ -29,7 +29,7 @@ log "chart ${CHART_VERSION}: sha256 OK, signature OK (signer ${SIGNER})"
 
 # The ATLAS registry CA replaces the controllers' CA bundle: Kyverno only needs to reach
 # atlas-registry:5000, and trusting nothing else is the narrower choice.
-CA="$ATLAS_KEY_DIR/registry-tls/ca.crt"
+CA="$ATLAS_TLS_DIR/ca.crt"
 [[ -f "$CA" ]] || fail "registry CA missing: run scripts/setup/init-registry-tls.sh"
 helm upgrade --install kyverno "$TGZ" --namespace kyverno --create-namespace \
   -f "$ATLAS_ROOT/infrastructure/kyverno/values.yaml" \

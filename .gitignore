@@ -32,3 +32,5 @@ Thumbs.db
 .DS_Store
 /.atlas-last-image
 /.atlas-last-ref
+/.atlas-source
+/build-repro/

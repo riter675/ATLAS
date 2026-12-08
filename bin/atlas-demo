@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# atlas-demo — the whole local demonstration, end to end, in one command.
+#   atlas-demo
+# doctor -> signing key (created if absent) -> build -> SBOM -> scan -> sign -> verify
+#        -> Scenario D fixture -> platform + deploy -> every test suite -> build/test-report.md
+# Fails at the first step that does not meet its expectation. Re-runnable: every step is
+# idempotent, and a new build only adds a new digest.
+set -euo pipefail
+ATLAS_TOOL=atlas-demo
+# shellcheck source=../scripts/lib/cli.sh
+source "$(dirname "$(readlink -f "$0")")/../scripts/lib/cli.sh"
+B="$ATLAS_ROOT/bin"
+
+step "doctor"                                   "$B/atlas-doctor"
+if [[ ! -f "$ATLAS_KEY_DIR/cosign.key" ]]; then
+  step "create the local signing key ($ATLAS_KEY_DIR)" bash "$S/security/init-signing-key.sh"
+fi
+step "registry over TLS"                        bash "$S/setup/start-registry.sh"
+step "build + push the application"             "$B/atlas-build" app
+step "SBOM"                                     "$B/atlas-sbom"
+step "vulnerability scan + gate"                "$B/atlas-scan"
+step "sign + attest"                            "$B/atlas-sign"
+step "verify"                                   "$B/atlas-verify"
+step "build + push the Scenario D fixture"      "$B/atlas-build" vulnerable
+step "platform + deployment"                    "$B/atlas-deploy"
+step "test suites"                              "$B/atlas-test" all
+log "demonstration complete: $ATLAS_ROOT/build/test-report.md"

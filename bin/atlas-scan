@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# atlas-scan — scan with Grype and apply the vulnerability policy (exit 1 = BLOCK).
+#   atlas-scan [registry/repo@sha256:...]     (default: build/state/app.ref)
+# Thin wrapper over scripts/security/scan.sh; same arguments, same exit codes.
+set -euo pipefail
+ATLAS_TOOL=atlas-scan
+# shellcheck source=../scripts/lib/cli.sh
+source "$(dirname "$(readlink -f "$0")")/../scripts/lib/cli.sh"
+
+ref="${1:-$(state_get app.ref)}"; shift || true
+log "scan $ref"
+exec bash "$S/security/scan.sh" "$ref" "$@"

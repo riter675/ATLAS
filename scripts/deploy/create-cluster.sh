@@ -32,7 +32,7 @@ if [[ "$(docker inspect -f '{{json .NetworkSettings.Networks.kind}}' "$REG_NAME"
 fi
 
 # containerd: HTTPS to the internal registry name, verified against the ATLAS CA only.
-CA="$ATLAS_KEY_DIR/registry-tls/ca.crt"
+CA="$ATLAS_TLS_DIR/ca.crt"
 [[ -f "$CA" ]] || fail "registry CA missing: run scripts/setup/init-registry-tls.sh"
 for node in $(kind get nodes --name "$CLUSTER"); do
   d="/etc/containerd/certs.d/${REG_INTERNAL}"

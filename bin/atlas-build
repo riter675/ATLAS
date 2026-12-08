@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# atlas-build — build an image, push it to the local registry, record its digest.
+#   atlas-build [app|vulnerable]        (default: app)
+#   app         the demo API (application/), base image signatures verified first
+#   vulnerable  the Scenario D fixture (tests/security/images/vulnerable-dependency): NEVER deploy
+# Records build/state/<name>.ref (registry digest) and, for app, app.tag (in-cluster tag ref).
+set -euo pipefail
+ATLAS_TOOL=atlas-build
+# shellcheck source=../scripts/lib/cli.sh
+source "$(dirname "$(readlink -f "$0")")/../scripts/lib/cli.sh"
+require docker cosign python3 curl
+
+case "${1:-app}" in
+  app)
+    step "build application image" bash "$S/build/build-image.sh" atlas-demo-api
+    image=$(cat "$ATLAS_ROOT/.atlas-last-image")
+    ref=$(bash "$S/build/push-image.sh" "$image") || fail "push failed"
+    state_set app.ref "$ref"
+    state_set app.tag "$ATLAS_REGISTRY_INTERNAL/$image"
+    ;;
+  vulnerable)
+    image="atlas-test-vulnerable:fixture"
+    step "build Scenario D fixture (known-vulnerable, never deployed)" \
+      docker build -q -t "$image" "$ATLAS_ROOT/tests/security/images/vulnerable-dependency"
+    ref=$(bash "$S/build/push-image.sh" "$image") || fail "push failed"
+    state_set vulnerable.ref "$ref"
+    ;;
+  *) usage 2 ;;
+esac
+log "built and pushed: $ref"
+echo "$ref"

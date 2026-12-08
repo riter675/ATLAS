@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# atlas-test — run the ATLAS test suites and write build/test-report.md.
+#   atlas-test [all|unit|scenario-d|supply-chain|admission]     (default: all)
+#   unit          app tests, security-tooling tests, Dockerfile policy (pinned Python image)
+#   scenario-d    the vulnerable fixture is BLOCKED by the gate and cannot be signed
+#   supply-chain  signature / tamper / wrong-key / tag negative tests (records tampered.ref)
+#   admission     every manifest against the real API server + Kyverno (12 expectations)
+# Needs build/state/{app,vulnerable}.ref (atlas-build) and, for admission, atlas-deploy.
+# Exit 0 only if every selected suite meets all its expectations.
+set -uo pipefail
+ATLAS_TOOL=atlas-test
+# shellcheck source=../scripts/lib/cli.sh
+source "$(dirname "$(readlink -f "$0")")/../scripts/lib/cli.sh"
+
+suite="${1:-all}"
+case "$suite" in all|unit|scenario-d|supply-chain|admission) ;; *) usage 2 ;; esac
+R="$ATLAS_ROOT/build/test-results"; mkdir -p "$R"
+report="$ATLAS_ROOT/build/test-report.md"
+results=()
+record() { # name rc log
+  local status; [[ $2 -eq 0 ]] && status=PASS || status=FAIL
+  results+=("| $1 | $status | \`${3#"$ATLAS_ROOT"/}\` |"); log "suite $1: $status"
+}
+want() { [[ "$suite" == all || "$suite" == "$1" ]]; }
+
+if want unit; then
+  bash "$S/build/unit-tests.sh" > "$R/unit.log" 2>&1; record unit $? "$R/unit.log"
+fi
+
+if want scenario-d; then
+  vuln=$(state_get vulnerable.ref)
+  {
+    echo "\$ scripts/security/scan.sh $vuln      # expected: BLOCK (exit 1)"
+    bash "$S/security/sbom.sh" "$vuln" >/dev/null 2>&1
+    bash "$S/security/scan.sh" "$vuln" 2>&1 | tail -3; scan_rc=${PIPESTATUS[0]}; echo "exit code: $scan_rc"
+    echo; echo "\$ scripts/security/sign.sh $vuln      # expected: refused"
+    bash "$S/security/sign.sh" "$vuln" 2>&1 | tail -1; sign_rc=${PIPESTATUS[0]}; echo "exit code: $sign_rc"
+    [[ $scan_rc -eq 1 && $sign_rc -ne 0 ]]
+  } > "$R/scenario-d.log" 2>&1
+  rc=$?; record scenario-d "$rc" "$R/scenario-d.log"
+fi
+
+if want supply-chain; then
+  bash "$ATLAS_ROOT/tests/security/supply-chain-negative.sh" "$(state_get app.ref)" "$(state_get vulnerable.ref)" \
+    > "$R/supply-chain.log" 2>&1
+  record supply-chain $? "$R/supply-chain.log"
+fi
+
+if want admission; then
+  [[ -f "$ATLAS_ROOT/build/deploy/atlas-demo.yaml" ]] || fail "run atlas-deploy first" 2
+  M="$ATLAS_ROOT/build/acceptance/manifests"
+  python3 "$ATLAS_ROOT/tests/acceptance/generate_manifests.py" \
+    --reference "$ATLAS_ROOT/build/deploy/atlas-demo.yaml" --out "$M" \
+    --unsigned "$(in_cluster_ref "$(state_get vulnerable.ref)")" \
+    --tampered "$(in_cluster_ref "$(state_get tampered.ref)")" \
+    --tag-ref "$(state_get app.tag)" > "$R/admission.log" 2>&1
+  ATLAS_REFERENCE_MANIFEST="$ATLAS_ROOT/build/deploy/atlas-demo.yaml" ATLAS_TEST_MANIFESTS="$M" \
+    bash "$ATLAS_ROOT/tests/acceptance/admission-tests.sh" "$ATLAS_ROOT/build/admission" >> "$R/admission.log" 2>&1
+  record admission $? "$ATLAS_ROOT/build/admission/summary.md"
+fi
+
+{
+  echo "# ATLAS test report"; echo
+  echo "- Date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "- Source: $(sed -n 's/^commit=//p' "$ATLAS_ROOT/.atlas-source" 2>/dev/null || git -C "$ATLAS_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
+  echo "- Application image: $(cat "$ATLAS_STATE_DIR/app.ref" 2>/dev/null || echo n/a)"
+  echo "- Signing key: $(key_fingerprint "$(signing_public_key)" | cut -c1-16)…"
+  echo; echo "| Suite | Result | Log |"; echo "|---|---|---|"
+  printf '%s\n' "${results[@]}"
+} > "$report"
+cat "$report"
+! grep -q '| FAIL |' "$report"

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# atlas-verify — verify the signature and every attestation (exit 0 only if all verify).
+#   atlas-verify [registry/repo@sha256:...]     (default: build/state/app.ref)
+# Thin wrapper over scripts/security/verify.sh; same arguments, same exit codes.
+set -euo pipefail
+ATLAS_TOOL=atlas-verify
+# shellcheck source=../scripts/lib/cli.sh
+source "$(dirname "$(readlink -f "$0")")/../scripts/lib/cli.sh"
+
+ref="${1:-$(state_get app.ref)}"; shift || true
+log "verify $ref"
+exec bash "$S/security/verify.sh" "$ref" "$@"

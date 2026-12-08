@@ -40,6 +40,7 @@ echo 'TAMPERED = True' >> "$TMP/ctx/app/__init__.py"
 docker build -q -t "$tag" "$TMP/ctx" >/dev/null
 docker push -q "$tag" >/dev/null
 TAMPERED=$(resolve_digest "$tag")
+state_set tampered.ref "$TAMPERED"   # reused by the Scenario E admission test
 echo "        | signed   digest ${SIGNED##*@}"
 echo "        | tampered digest ${TAMPERED##*@}"
 expect "verify tampered image (new digest, no ATLAS signature)" FAIL bash "$SCRIPTS/verify.sh" "$TAMPERED"

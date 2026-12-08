@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # ATLAS — admission acceptance tests against the REAL API server + Kyverno.
 #   tests/acceptance/admission-tests.sh [output-dir]
+#   env ATLAS_REFERENCE_MANIFEST  compliant workload  (default: the committed reference run)
+#   env ATLAS_TEST_MANIFESTS      directory of cases  (default: tests/acceptance/manifests)
 # For every manifest in tests/acceptance/manifests/: kubectl apply (no dry-run), compare
 # the actual outcome and the denying policy with the annotations in the manifest.
 # The reference workload is deployed first and must become Ready and answer /health.
@@ -11,7 +13,12 @@ source "$(dirname "$0")/../../scripts/lib/common.sh"
 require kubectl jq
 
 OUT="${1:-$ATLAS_ROOT/build/admission}"; mkdir -p "$OUT"
-MANIFESTS="$ATLAS_ROOT/tests/acceptance/manifests"
+# Defaults: the committed reference run. bin/atlas-test passes this environment's own files.
+MANIFESTS="${ATLAS_TEST_MANIFESTS:-$ATLAS_ROOT/tests/acceptance/manifests}"
+REFERENCE="${ATLAS_REFERENCE_MANIFEST:-$ATLAS_ROOT/infrastructure/kubernetes/atlas-demo/atlas-demo.yaml}"
+APP_IMAGE=$(grep -oE 'atlas-registry:5000/atlas-demo-api@sha256:[0-9a-f]{64}' "$REFERENCE" | head -1)
+[[ -n "$APP_IMAGE" ]] || fail "no atlas-demo-api digest image in $REFERENCE" 2
+compgen -G "$MANIFESTS/*.yaml" >/dev/null || fail "no test manifests in $MANIFESTS" 2
 NS=atlas-demo
 failures=0
 summary="$OUT/summary.md"
@@ -21,6 +28,8 @@ summary="$OUT/summary.md"
   echo
   echo "- Date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "- Cluster: $(kubectl config current-context), server $(kubectl version -o json | jq -r .serverVersion.gitVersion)"
+  echo "- Reference workload: ${REFERENCE#"$ATLAS_ROOT"/} (image $APP_IMAGE)"
+  echo "- Test manifests: ${MANIFESTS#"$ATLAS_ROOT"/}"
   echo "- Kyverno: $(kubectl -n kyverno get deploy kyverno-admission-controller -o jsonpath='{.spec.template.spec.containers[0].image}')"
   echo
   echo "| Case | Scenario | Expected | Actual | Expected policy | Denying policy (from API server) | Result |"
@@ -28,12 +37,20 @@ summary="$OUT/summary.md"
 } > "$summary"
 
 log "Scenario A — reference workload"
-kubectl apply -f "$ATLAS_ROOT/infrastructure/kubernetes/atlas-demo/atlas-demo.yaml" > "$OUT/a-reference.apply.txt" 2>&1
+kubectl apply -f "$REFERENCE" > "$OUT/a-reference.apply.txt" 2>&1
 ref_rc=$?
 kubectl -n "$NS" rollout status deploy/atlas-demo-api --timeout=180s >> "$OUT/a-reference.apply.txt" 2>&1 || ref_rc=1
+# The probe Pod is itself admitted by every policy: same signed image, compliant spec.
+overrides=$(jq -cn --arg img "$APP_IMAGE" '{spec: {
+  automountServiceAccountToken: false,
+  securityContext: {runAsNonRoot: true, runAsUser: 65532, seccompProfile: {type: "RuntimeDefault"}},
+  containers: [{name: "curl-check", image: $img,
+    command: ["/opt/venv/bin/python", "-c",
+      "import urllib.request;print(urllib.request.urlopen(\"http://atlas-demo-api.atlas-demo.svc/health\").read().decode())"],
+    securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}},
+    resources: {requests: {cpu: "10m", memory: "32Mi"}, limits: {cpu: "100m", memory: "64Mi"}}}]}}')
 health=$(kubectl -n "$NS" run curl-check --rm -i --restart=Never --quiet \
-  --image=atlas-registry:5000/atlas-demo-api@sha256:996139a52fa39c1ccd5371a2de633dd745160739b79a8f1b4ce5a8bd9ef66bdc \
-  --overrides='{"spec":{"automountServiceAccountToken":false,"securityContext":{"runAsNonRoot":true,"runAsUser":65532,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"curl-check","image":"atlas-registry:5000/atlas-demo-api@sha256:996139a52fa39c1ccd5371a2de633dd745160739b79a8f1b4ce5a8bd9ef66bdc","command":["/opt/venv/bin/python","-c","import urllib.request;print(urllib.request.urlopen(\"http://atlas-demo-api.atlas-demo.svc/health\").read().decode())"],"securityContext":{"allowPrivilegeEscalation":false,"readOnlyRootFilesystem":true,"capabilities":{"drop":["ALL"]}},"resources":{"requests":{"cpu":"10m","memory":"32Mi"},"limits":{"cpu":"100m","memory":"64Mi"}}}]}}' 2>&1)
+  --image="$APP_IMAGE" --overrides="$overrides" 2>&1)
 echo "in-cluster GET /health -> $health" >> "$OUT/a-reference.apply.txt"
 kubectl -n "$NS" get deploy,pods -o wide >> "$OUT/a-reference.apply.txt" 2>&1
 if [[ $ref_rc -eq 0 && "$health" == *'"status":"ok"'* ]]; then a_res="OK"; else a_res="**MISMATCH**"; failures=$((failures+1)); fi
@@ -46,7 +63,7 @@ for f in "$MANIFESTS"/*.yaml; do
   exp_policy=$(grep -m1 'atlas.test/expected-policy:' "$f" | awk '{print $2}' | tr -d "'\"")
   scenario=$(grep -m1 'atlas.test/scenario:' "$f" | awk '{print $2}' | tr -d "'\"")
   out=$(kubectl apply -f "$f" 2>&1); rc=$?
-  echo "\$ kubectl apply -f tests/acceptance/manifests/$name.yaml" > "$OUT/$name.txt"
+  echo "\$ kubectl apply -f ${f#"$ATLAS_ROOT"/}" > "$OUT/$name.txt"
   echo "$out" >> "$OUT/$name.txt"; echo "exit code: $rc" >> "$OUT/$name.txt"
   if [[ $rc -eq 0 ]]; then
     actual=ALLOWED; denied_by="—"

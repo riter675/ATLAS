@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# atlas-cleanup — remove what the demonstration created. Asks before acting.
+#   atlas-cleanup [--cluster] [--registry] [--images] [--build] [--all] [--purge-registry-data] [--yes]
+#   --cluster              delete the kind cluster "atlas" (workloads, Kyverno)
+#   --registry             remove the registry container (its data volume is KEPT)
+#   --images               remove local Docker images built by ATLAS
+#   --build                remove build/ (reports, logs, state; committed evidence is untouched)
+#   --all                  all four above
+#   --purge-registry-data  also delete the registry volume: every pushed image, signature and
+#                          attestation is lost. Never part of --all.
+#   --yes                  do not ask (required when there is no terminal)
+# Never touched: signing keys (~/.atlas-keys), the registry CA, installed tools, evidence/.
+set -euo pipefail
+ATLAS_TOOL=atlas-cleanup
+# shellcheck source=../scripts/lib/cli.sh
+source "$(dirname "$(readlink -f "$0")")/../scripts/lib/cli.sh"
+
+cluster=0 registry=0 images=0 buildd=0 purge=0
+[[ $# -gt 0 ]] || usage 2
+for a in "$@"; do case "$a" in
+  --cluster) cluster=1 ;; --registry) registry=1 ;; --images) images=1 ;; --build) buildd=1 ;;
+  --all) cluster=1 registry=1 images=1 buildd=1 ;;
+  --purge-registry-data) purge=1 registry=1 ;;
+  --yes) export ASSUME_YES=1 ;;
+  *) usage 2 ;;
+esac; done
+
+plan=()
+(( cluster ))  && plan+=("delete kind cluster 'atlas'")
+(( registry )) && plan+=("remove registry container 'atlas-registry'")
+(( purge ))    && plan+=("DELETE registry volume 'atlas-registry-data' (all images and signatures)")
+(( images ))   && plan+=("remove local images atlas-demo-api, atlas-test-vulnerable, atlas-regression")
+(( buildd ))   && plan+=("remove $ATLAS_ROOT/build")
+printf 'atlas-cleanup will:\n'; printf '  - %s\n' "${plan[@]}"
+confirm "Proceed?" || { log "cancelled"; exit 1; }
+
+if (( cluster )); then kind delete cluster --name atlas; log "cluster deleted"; fi
+if (( registry )); then docker rm -f atlas-registry >/dev/null 2>&1 || true; log "registry container removed"; fi
+if (( purge )); then docker volume rm atlas-registry-data >/dev/null; log "registry volume deleted"; fi
+if (( images )); then
+  mapfile -t ids < <(docker images --format '{{.Repository}}:{{.Tag}}' \
+    | grep -E '(^|/)(atlas-demo-api|atlas-test-vulnerable|atlas-regression):' || true)
+  (( ${#ids[@]} )) && docker rmi "${ids[@]}" >/dev/null
+  log "removed ${#ids[@]} local image tag(s)"
+fi
+if (( buildd )); then
+  unset ATLAS_LOG   # the log lives in build/
+  rm -rf "$ATLAS_ROOT/build"; printf '[atlas-cleanup] build/ removed\n' >&2
+fi

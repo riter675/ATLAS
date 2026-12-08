@@ -21,7 +21,7 @@ ATLAS_TOOL=atlas-registry-tls
 source "$(dirname "$0")/../lib/common.sh"
 require openssl sudo
 
-DIR="$ATLAS_KEY_DIR/registry-tls"
+DIR="$ATLAS_TLS_DIR"
 SRV=/etc/atlas/registry-tls
 PORT="${ATLAS_REGISTRY_PORT:-5001}"
 umask 077; mkdir -p "$DIR"

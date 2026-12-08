@@ -1,2 +1,3 @@
 source-path=SCRIPTDIR
+source-path=SCRIPTDIR/../scripts/lib
 external-sources=true

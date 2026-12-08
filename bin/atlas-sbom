@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# atlas-sbom — generate SPDX and CycloneDX SBOMs with Syft.
+#   atlas-sbom [registry/repo@sha256:...]     (default: build/state/app.ref)
+# Thin wrapper over scripts/security/sbom.sh; same arguments, same exit codes.
+set -euo pipefail
+ATLAS_TOOL=atlas-sbom
+# shellcheck source=../scripts/lib/cli.sh
+source "$(dirname "$(readlink -f "$0")")/../scripts/lib/cli.sh"
+
+ref="${1:-$(state_get app.ref)}"; shift || true
+log "sbom $ref"
+exec bash "$S/security/sbom.sh" "$ref" "$@"

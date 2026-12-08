@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # ATLAS — verify an image digest's signature and attestations against the ATLAS public key.
 #   scripts/security/verify.sh registry/repo@sha256:... [public-key]
+# Default key: ATLAS_PUBLIC_KEY, else $ATLAS_KEY_DIR/cosign.pub, else supply-chain/signing/cosign.pub.
 # Exit 0 only if the signature AND every required attestation verify.
 #
 # --insecure-ignore-tlog: the local demo key signs offline (no public Rekor upload, by design;
@@ -18,7 +19,7 @@ source "$(dirname "$0")/../lib/common.sh"
 require cosign jq
 
 REF="${1:-}"
-PUB="${2:-$ATLAS_ROOT/supply-chain/signing/cosign.pub}"
+PUB="${2:-$(signing_public_key)}"   # see signing_public_key in lib/common.sh
 [[ "$REF" == *@sha256:* ]] || fail "an immutable digest reference is required (repo@sha256:...)" 2
 TYPES=(spdxjson slsaprovenance1 "https://atlas.local/attestations/vuln-gate/v1")
 if [[ -n "${ATLAS_VERIFY_IDENTITY:-}" ]]; then

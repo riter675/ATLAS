@@ -11,8 +11,18 @@ cd "$(dirname "$0")/../.."
 REPO="${1:-atlas-demo-api}"
 VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' application/pyproject.toml)
 
-COMMIT="${ATLAS_GIT_COMMIT:-$(git rev-parse HEAD 2>/dev/null || echo unknown)}"
-BUILD_DATE="${ATLAS_BUILD_DATE:-$(git show -s --format=%cI HEAD 2>/dev/null || date -u +%Y-%m-%dT%H:%M:%SZ)}"
+# Source commit: ATLAS_GIT_COMMIT, else the git checkout, else .atlas-source (written by
+# sync-to-vm.sh). A tree with uncommitted changes gets "<sha>-dirty": the image is then not
+# traceable to a commit, and sign.sh refuses to sign it.
+src_val() { sed -n "s/^$1=//p" .atlas-source 2>/dev/null; }
+if [[ -n "${ATLAS_GIT_COMMIT:-}" ]]; then COMMIT=$ATLAS_GIT_COMMIT
+elif git rev-parse HEAD >/dev/null 2>&1; then
+  COMMIT=$(git rev-parse HEAD); [[ -z "$(git status --porcelain)" ]] || COMMIT="$COMMIT-dirty"
+elif [[ -f .atlas-source ]]; then
+  COMMIT=$(src_val commit); [[ "$(src_val dirty)" == false ]] || COMMIT="$COMMIT-dirty"
+else COMMIT=unknown; fi
+BUILD_DATE="${ATLAS_BUILD_DATE:-$(git show -s --format=%cI HEAD 2>/dev/null || src_val commit_date)}"
+BUILD_DATE="${BUILD_DATE:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
 TAG="${VERSION}-${COMMIT:0:12}"
 
 echo "[atlas-build] policy check"
