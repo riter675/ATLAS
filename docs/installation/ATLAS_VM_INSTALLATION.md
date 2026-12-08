@@ -82,7 +82,8 @@ Interactive installation by the operator, following section 3. Observed afterwar
 - **Host → VM authentication:** a dedicated key, `%USERPROFILE%\.ssh\atlas_ed25519` (ED25519, fingerprint `SHA256:2WRQFy/yYUlV5ZZD0LONnA0yDldxTiQR/yANjvTY2iU`). It has no passphrase so that automation can use it, it is scoped to this lab VM, and it is never committed. The operator installed it with one password-authenticated SSH call.
 - **Privilege escalation:** `/etc/sudoers.d/90-atlas-automation` (`atlasadmin ALL=(ALL) NOPASSWD:ALL`), created by the operator and checked with `visudo -c` (`parsed OK`).
   - **Accepted risk, temporary:** whoever holds the key is root on the VM. This is mitigated by the VM being reachable only from the host on a NAT network, and by key-only SSH.
-  - **Remove it at the end of the project:** `sudo rm /etc/sudoers.d/90-atlas-automation`.
+  - **Removed on 2026-12-08 (Phase 8)**, after the demo was made sudo-free: `init-registry-tls.sh` now calls sudo only when a certificate or trust entry must change. Verified: `sudo -n true` is refused, `bin/atlas-doctor` reports "no temporary sudo rule", and a full `bin/atlas-demo` run passed without sudo (`evidence/validation/demo-without-sudo.log`).
+  - Setup scripts that change the system (`harden-node.sh`, `configure-firewall.sh`, `install-toolchain.sh`, and `init-registry-tls.sh` on first run or certificate renewal) still need root: run `sudo -v` first, in an interactive session, so their `sudo -n` check finds cached credentials.
 - The installation password was changed by the operator after installation (`passwd: password updated successfully`). The new one is known only to the operator.
 
 ### 5.4 Baseline hardening (`scripts/setup/harden-node.sh`)

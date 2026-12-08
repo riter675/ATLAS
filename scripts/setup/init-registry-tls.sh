@@ -10,6 +10,7 @@
 # Produces (never committed):
 #   ~/.atlas-keys/registry-tls/ca.key           CA private key, 0600, stays with the user
 #   ~/.atlas-keys/registry-tls/ca.crt           CA certificate, distributed to every client
+#   ~/.atlas-keys/registry-tls/server.crt       public copy of the server certificate (expiry checks)
 #   /etc/atlas/registry-tls/{tls.crt,tls.key}   server certificate, root-owned (the registry
 #                                               container runs as root with all capabilities
 #                                               dropped, so it can only read root-owned files)
@@ -19,7 +20,7 @@ set -euo pipefail
 ATLAS_TOOL=atlas-registry-tls
 # shellcheck source=../lib/common.sh
 source "$(dirname "$0")/../lib/common.sh"
-require openssl sudo
+require openssl
 
 DIR="$ATLAS_TLS_DIR"
 SRV=/etc/atlas/registry-tls
@@ -35,7 +36,17 @@ if [[ ! -f "$DIR/ca.key" ]]; then
   log "CA created"
 fi
 
-if ! sudo test -f "$SRV/tls.crt" || ! sudo openssl x509 -in "$SRV/tls.crt" -noout -checkend 2592000 >/dev/null; then
+# sudo is used only when something must change, so a configured node runs the demo without
+# any privilege. A public copy of the server certificate (no key) lets us check its expiry
+# without reading root-owned files.
+PUBCOPY="$DIR/server.crt"
+if [[ ! -f "$PUBCOPY" ]] && sudo -n test -f "$SRV/tls.crt" 2>/dev/null; then
+  # One-time migration from earlier installs; the redirect writes a user-owned file on purpose.
+  # shellcheck disable=SC2024
+  sudo -n cat "$SRV/tls.crt" > "$PUBCOPY"
+fi
+if [[ ! -f "$PUBCOPY" ]] || ! openssl x509 -in "$PUBCOPY" -noout -checkend 2592000 >/dev/null \
+   || ! openssl verify -CAfile "$DIR/ca.crt" "$PUBCOPY" >/dev/null 2>&1; then
   tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
   openssl ecparam -name prime256v1 -genkey -noout -out "$tmp/tls.key"
   openssl req -new -key "$tmp/tls.key" -subj "/O=ATLAS lab/CN=atlas-registry" -out "$tmp/tls.csr"
@@ -46,14 +57,22 @@ if ! sudo test -f "$SRV/tls.crt" || ! sudo openssl x509 -in "$SRV/tls.crt" -noou
   sudo install -d -m 0700 -o root -g root "$SRV"
   sudo install -m 0644 -o root -g root "$tmp/tls.crt" "$SRV/tls.crt"
   sudo install -m 0600 -o root -g root "$tmp/tls.key" "$SRV/tls.key"
-  log "server certificate issued (90 days; SAN atlas-registry, localhost, 127.0.0.1)"
+  cp "$tmp/tls.crt" "$PUBCOPY"
+  log "server certificate issued (90 days; SAN atlas-registry, localhost, 127.0.0.1); restart the registry to serve it"
 fi
 
-# Trust: system store (Go and curl clients) and Docker's per-registry store.
-sudo install -m 0644 "$DIR/ca.crt" /usr/local/share/ca-certificates/atlas-registry-ca.crt
-sudo update-ca-certificates >/dev/null
+# Trust: system store (Go and curl clients) and Docker's per-registry store. Only if missing.
+SYS_CA=/usr/local/share/ca-certificates/atlas-registry-ca.crt
+if ! cmp -s "$DIR/ca.crt" "$SYS_CA"; then
+  sudo install -m 0644 "$DIR/ca.crt" "$SYS_CA"
+  sudo update-ca-certificates >/dev/null
+  log "CA added to the system trust store"
+fi
 for host in "localhost:$PORT" "127.0.0.1:$PORT"; do
-  sudo install -d -m 0755 "/etc/docker/certs.d/$host"
-  sudo install -m 0644 "$DIR/ca.crt" "/etc/docker/certs.d/$host/ca.crt"
+  if ! cmp -s "$DIR/ca.crt" "/etc/docker/certs.d/$host/ca.crt"; then
+    sudo install -d -m 0755 "/etc/docker/certs.d/$host"
+    sudo install -m 0644 "$DIR/ca.crt" "/etc/docker/certs.d/$host/ca.crt"
+    log "CA trusted by Docker for $host"
+  fi
 done
-log "CA trusted by the system store and Docker; fingerprint $(openssl x509 -in "$DIR/ca.crt" -noout -fingerprint -sha256 | cut -d= -f2)"
+log "registry TLS ready; CA fingerprint $(openssl x509 -in "$DIR/ca.crt" -noout -fingerprint -sha256 | cut -d= -f2)"
