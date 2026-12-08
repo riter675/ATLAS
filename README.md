@@ -165,3 +165,7 @@ tests/              security tooling tests, supply-chain negative tests, admissi
 docs/               see the table above
 evidence/           raw outputs of real runs
 ```
+
+## License
+
+[MIT](LICENSE). Third-party components (base images, tools, Python packages) keep their own licenses; the SBOMs in `evidence/sbom/` list them for the application image.
