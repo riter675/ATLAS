@@ -1,0 +1,57 @@
+{
+  "buildDefinition": {
+    "buildType": "https://atlas.local/buildtypes/local-docker-build@v1",
+    "externalParameters": {
+      "source": {
+        "uri": "git+file://atlas-node-01/home/atlasadmin/atlas",
+        "digest": {
+          "gitCommit": "6f8564b1f7ac2ca1cc5010b04298191f96bc763f"
+        }
+      },
+      "dockerfile": "application/Dockerfile"
+    },
+    "internalParameters": {
+      "builder_host": "atlas-node-01",
+      "frontend": "docker buildx (BuildKit)"
+    },
+    "resolvedDependencies": [
+      {
+        "uri": "git+file://atlas-node-01/home/atlasadmin/atlas",
+        "digest": {
+          "gitCommit": "6f8564b1f7ac2ca1cc5010b04298191f96bc763f"
+        }
+      },
+      {
+        "uri": "pkg:docker/cgr.dev/chainguard/python:latest-dev",
+        "digest": {
+          "sha256": "f986be537cd1915982904bb071821cc97b4dedf65e79bfad394c1c2d35dca159"
+        },
+        "name": "BUILDER_IMAGE"
+      },
+      {
+        "uri": "pkg:docker/cgr.dev/chainguard/python:latest",
+        "digest": {
+          "sha256": "dbf4eef72b07e2112cc104eec4fed2ddf58d2a7e2e488283371f96bab9b94ae8"
+        },
+        "name": "RUNTIME_IMAGE"
+      },
+      {
+        "uri": "file:/home/atlasadmin/atlas/application/requirements.txt",
+        "digest": {
+          "sha256": "469a155f4f248e81731c2bbbcc651ec844f4dd07b61f079fd50f1b7903687c62"
+        },
+        "name": "python-dependency-lock"
+      }
+    ]
+  },
+  "runDetails": {
+    "builder": {
+      "id": "https://atlas.local/builders/atlas-node-01"
+    },
+    "metadata": {
+      "invocationId": "8e10deee-4478-4aa2-98ac-bd99151244ec",
+      "startedOn": "2026-12-08T01:06:39+01:00",
+      "finishedOn": "2026-12-08T00:09:28Z"
+    }
+  }
+}

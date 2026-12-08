@@ -1,0 +1,12 @@
+{
+  "image": "localhost:5001/atlas-demo-api@sha256:996139a52fa39c1ccd5371a2de633dd745160739b79a8f1b4ce5a8bd9ef66bdc",
+  "signed_at": "2026-12-08T00:09:29Z",
+  "key_sha256": "4e332ad8225ff856e038740ba17f4ccfe1ba727f4692ce42fdf9de94d120c348",
+  "cosign": "v3.1.6",
+  "tlog": "none (offline local demo key)",
+  "attestations": [
+    "https://spdx.dev/Document",
+    "https://slsa.dev/provenance/v1",
+    "https://atlas.local/attestations/vuln-gate/v1"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "image": "localhost:5001/atlas-demo-api@sha256:996139a52fa39c1ccd5371a2de633dd745160739b79a8f1b4ce5a8bd9ef66bdc",
+  "image_digest": "sha256:996139a52fa39c1ccd5371a2de633dd745160739b79a8f1b4ce5a8bd9ef66bdc",
+  "generated_at": "2026-12-08T00:07:07Z",
+  "build_id": "local-atlas-node-01-20261208000707",
+  "tool": {
+    "name": "syft",
+    "version": "1.57.2"
+  },
+  "package_count": 45,
+  "files": [
+    {
+      "format": "SPDX-2.3 JSON",
+      "path": "sbom.spdx.json",
+      "sha256": "10388905c0f934fd2b6b9a274623b4f6edfce072675a094fea33ffb2d0610b20"
+    },
+    {
+      "format": "CycloneDX JSON",
+      "path": "sbom.cdx.json",
+      "sha256": "9268560768bfd72a2ae4602e1c86e73c17c709b99e51c73835e45f237ca6e506"
+    }
+  ]
+}

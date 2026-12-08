@@ -1,0 +1,5 @@
+[atlas-verify] PASS signature  "docker-manifest-digest":"sha256:996139a52fa39c1ccd5371a2de633dd745160739b79a8f1b4ce5a8bd9ef66bdc"
+[atlas-verify] PASS attestation spdxjson
+[atlas-verify] PASS attestation slsaprovenance1
+[atlas-verify] PASS attestation https://atlas.local/attestations/vuln-gate/v1 verdict=PASS
+[atlas-verify] VERIFIED localhost:5001/atlas-demo-api@sha256:996139a52fa39c1ccd5371a2de633dd745160739b79a8f1b4ce5a8bd9ef66bdc

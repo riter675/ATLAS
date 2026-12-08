@@ -1,0 +1,35 @@
+== 1. approved and signed image verifies
+OK   verify signed app image (ATLAS key)                            expected=PASS actual=PASS (exit 0)
+        | [atlas-verify] PASS signature  "docker-manifest-digest":"sha256:996139a52fa39c1ccd5371a2de633dd745160739b79a8f1b4ce5a8bd9ef66bdc"
+        | [atlas-verify] PASS attestation spdxjson
+        | [atlas-verify] PASS attestation slsaprovenance1
+== 2. unsigned image is rejected
+OK   verify unsigned image                                          expected=FAIL actual=FAIL (exit 1)
+        | [atlas-verify] FAIL signature  Error: no signatures found
+        | [atlas-verify] FAIL attestation spdxjson  Error: no matching attestations: 
+        | [atlas-verify] FAIL attestation slsaprovenance1  Error: no matching attestations: 
+== 3. blocked image cannot be signed
+OK   sign.sh on image whose gate verdict is BLOCK                   expected=FAIL actual=FAIL (exit 1)
+        | [atlas-sign] ERROR: vulnerability gate verdict is BLOCK: refusing to sign
+== 4. tampered image: same tag, different content
+        | signed   digest sha256:996139a52fa39c1ccd5371a2de633dd745160739b79a8f1b4ce5a8bd9ef66bdc
+        | tampered digest sha256:7e1882bfd2f9374f3483b47aade8401b988b8d8d458758f5bdce64da2e731a07
+OK   verify tampered image (new digest, no ATLAS signature)         expected=FAIL actual=FAIL (exit 1)
+        | [atlas-verify] FAIL signature  Error: no signatures found
+        | [atlas-verify] FAIL attestation spdxjson  Error: no matching attestations: 
+        | [atlas-verify] FAIL attestation slsaprovenance1  Error: no matching attestations: 
+OK   original signed digest still verifies                          expected=PASS actual=PASS (exit 0)
+        | [atlas-verify] PASS signature  "docker-manifest-digest":"sha256:996139a52fa39c1ccd5371a2de633dd745160739b79a8f1b4ce5a8bd9ef66bdc"
+        | [atlas-verify] PASS attestation spdxjson
+        | [atlas-verify] PASS attestation slsaprovenance1
+== 5. image signed by an untrusted key
+OK   tampered image signed by attacker key: verify with attacker key expected=PASS actual=PASS (exit 0)
+OK   tampered image signed by attacker key: verify with ATLAS key   expected=FAIL actual=FAIL (exit 1)
+        | [atlas-verify] FAIL signature  Error: no matching attestations: failed to verify signature: could not verify envelope: accepted signatures do not match threshold, Found: 0, Expected 1
+        | [atlas-verify] FAIL attestation spdxjson  Error: no matching attestations: failed to verify signature: could not verify envelope: accepted signatures do not match threshold, Found: 0, Expected 1
+        | [atlas-verify] FAIL attestation slsaprovenance1  Error: no matching attestations: failed to verify signature: could not verify envelope: accepted signatures do not match threshold, Found: 0, Expected 1
+== 6. digest reference is mandatory
+OK   verify by mutable tag is refused                               expected=FAIL actual=FAIL (exit 2)
+        | [atlas-verify] ERROR: an immutable digest reference is required (repo@sha256:...)
+
+ALL NEGATIVE/POSITIVE EXPECTATIONS MET
