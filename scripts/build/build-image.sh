@@ -16,6 +16,16 @@ TAG="${VERSION}-${COMMIT:0:12}"
 echo "[atlas-build] policy check"
 python3 scripts/security/check_dockerfile.py application/Dockerfile
 
+# Verify the vendor signature of every pinned base image BEFORE using it (fail closed).
+BASE_SIGNER_IDENTITY="${ATLAS_BASE_SIGNER_IDENTITY:-https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main}"
+BASE_SIGNER_ISSUER="https://token.actions.githubusercontent.com"
+for base in $(sed -n 's/^ARG [A-Z_]*_IMAGE=//p' application/Dockerfile); do
+  cosign verify "$base" --certificate-identity "$BASE_SIGNER_IDENTITY" \
+    --certificate-oidc-issuer "$BASE_SIGNER_ISSUER" >/dev/null 2>/tmp/atlas-base-verify.err \
+    || { cat /tmp/atlas-base-verify.err >&2; echo "[atlas-build] ERROR: base image signature check failed: $base" >&2; exit 1; }
+  echo "[atlas-build] base image signature OK: ${base%%@*}@${base##*@}"
+done
+
 echo "[atlas-build] building ${REPO}:${TAG} (commit ${COMMIT}, date ${BUILD_DATE})"
 docker build \
   --build-arg APP_VERSION="$VERSION" \

@@ -31,3 +31,4 @@ cosign.pub.local
 Thumbs.db
 .DS_Store
 /.atlas-last-image
+/.atlas-last-ref

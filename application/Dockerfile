@@ -2,12 +2,17 @@
 # Build context: application/
 #   docker build --build-arg APP_VERSION=... --build-arg GIT_COMMIT=... --build-arg BUILD_DATE=... -t atlas-demo-api application/
 #
-# Base image pinned by digest (multi-arch index of python:3.13-slim-trixie, resolved 2026-12-08).
-# A tag can be re-pointed; a digest cannot. Upgrades are deliberate commits.
-ARG PYTHON_IMAGE=python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+# Base images: Chainguard (Wolfi) Python, pinned by digest (resolved 2026-12-08).
+# Chosen from scan data: the Debian slim base carried 82 High CVEs (55 marked "won't fix"),
+# while this base had 0 Critical / 0 High (docs/decisions/ADR-0001-base-image.md).
+# A tag can be re-pointed; a digest cannot. scripts/build/build-image.sh also verifies the
+# vendor's cosign signature on both digests before building.
+ARG BUILDER_IMAGE=cgr.dev/chainguard/python:latest-dev@sha256:f986be537cd1915982904bb071821cc97b4dedf65e79bfad394c1c2d35dca159
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/python:latest@sha256:dbf4eef72b07e2112cc104eec4fed2ddf58d2a7e2e488283371f96bab9b94ae8
 
-# ---- builder: resolve dependencies into an isolated virtualenv -------------------------------
-FROM ${PYTHON_IMAGE} AS builder
+# ---- builder: has a shell and pip; never shipped -----------------------------------------------
+FROM ${BUILDER_IMAGE} AS builder
+USER root
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PYTHONDONTWRITEBYTECODE=1
@@ -18,8 +23,8 @@ RUN python -m venv /opt/venv \
  && /opt/venv/bin/pip install --require-hashes --no-deps --only-binary=:all: -r /tmp/requirements.txt \
  && /opt/venv/bin/python -m pip uninstall -y pip
 
-# ---- runtime -----------------------------------------------------------------------------------
-FROM ${PYTHON_IMAGE} AS runtime
+# ---- runtime: no shell, no package manager, no pip ---------------------------------------------
+FROM ${RUNTIME_IMAGE} AS runtime
 
 ARG APP_VERSION=0.0.0-dev
 ARG GIT_COMMIT=unknown
@@ -31,20 +36,14 @@ LABEL org.opencontainers.image.title="atlas-demo-api" \
       org.opencontainers.image.revision="${GIT_COMMIT}" \
       org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.licenses="MIT" \
-      org.opencontainers.image.base.name="docker.io/library/python:3.13-slim-trixie"
+      org.opencontainers.image.base.name="cgr.dev/chainguard/python:latest"
 
-# The runtime needs no package manager for Python: removing pip shrinks the attack surface
-# and the SBOM. A fixed UID/GID lets Kubernetes verify runAsNonRoot numerically.
-RUN python -m pip uninstall -y pip \
- && groupadd --system --gid 10001 atlas \
- && useradd --system --uid 10001 --gid atlas --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin atlas
-
+# Root-owned and therefore read-only for the runtime user.
 COPY --from=builder /opt/venv /opt/venv
-# Application code is owned by root and read-only for the runtime user.
 COPY app /app/app
 
 WORKDIR /app
-ENV PATH=/opt/venv/bin:$PATH \
+ENV PATH=/opt/venv/bin:/usr/bin \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     ATLAS_ENV=production \
@@ -52,11 +51,12 @@ ENV PATH=/opt/venv/bin:$PATH \
     GIT_COMMIT=${GIT_COMMIT} \
     BUILD_DATE=${BUILD_DATE}
 
-USER 10001:10001
+# The base image's built-in unprivileged account. Numeric, so Kubernetes can verify runAsNonRoot.
+USER 65532:65532
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD ["python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).status == 200 else 1)"]
+  CMD ["/opt/venv/bin/python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).status == 200 else 1)"]
 
 # Exec form: uvicorn is PID 1 and receives SIGTERM directly.
-ENTRYPOINT ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header", "--no-access-log"]
+ENTRYPOINT ["/opt/venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header", "--no-access-log"]
