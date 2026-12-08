@@ -29,12 +29,14 @@ FROM ${RUNTIME_IMAGE} AS runtime
 ARG APP_VERSION=0.0.0-dev
 ARG GIT_COMMIT=unknown
 ARG BUILD_DATE=unknown
+ARG SOURCE_URL=unknown
 
 LABEL org.opencontainers.image.title="atlas-demo-api" \
       org.opencontainers.image.description="ATLAS demonstration workload (FastAPI)" \
       org.opencontainers.image.version="${APP_VERSION}" \
       org.opencontainers.image.revision="${GIT_COMMIT}" \
       org.opencontainers.image.created="${BUILD_DATE}" \
+      org.opencontainers.image.source="${SOURCE_URL}" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.base.name="cgr.dev/chainguard/python:latest"
 

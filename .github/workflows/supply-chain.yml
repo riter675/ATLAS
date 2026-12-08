@@ -1,0 +1,167 @@
+# ATLAS — secure supply-chain pipeline.
+#
+#   pull_request  -> test, build, SBOM, scan + gate on the LOCAL image. Read-only token,
+#                    nothing pushed, nothing signed (also safe for pull requests from forks).
+#   push to main  -> the same checks, then push to GHCR by digest, keyless Cosign signature and
+#                    attestations (SBOM, gate verdict), GitHub build provenance, verification.
+#
+# Hardening: default token has no permissions; each job asks for the minimum. Third-party code is
+# pinned by full commit SHA (actions) or SHA256 + Sigstore signature (CLI tools, from
+# infrastructure/vm/toolchain.lock). No long-lived secret is used: GHCR access is the job's
+# GITHUB_TOKEN and signing identity is the job's OIDC token. Untrusted values reach shell
+# scripts through env variables only, never through ${{ }} expansion inside `run:`.
+name: supply-chain
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash   # explicit: bash --noprofile --norc -eo pipefail (pipefail is not the default)
+
+concurrency:
+  group: supply-chain-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE_NAME: atlas-demo-api
+
+jobs:
+  test:
+    name: unit and policy tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Python comes from the Dockerfile's digest-pinned builder image, not from setup-python:
+      # tests then run on exactly the interpreter that ships in the image.
+      - name: Unit tests, security-tooling tests, Dockerfile policy
+        run: bash scripts/build/unit-tests.sh
+      - name: ShellCheck
+        run: shellcheck -S warning scripts/lib/common.sh scripts/*/*.sh tests/*/*.sh
+
+  pr-check:
+    name: build, SBOM, scan (pre-merge, nothing published)
+    if: github.event_name == 'pull_request'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned cosign, syft, grype (SHA256 + signature verified)
+        run: bash scripts/setup/install-ci-tools.sh
+      - name: Build (base image signatures verified first)
+        env:
+          ATLAS_GIT_COMMIT: ${{ github.sha }}   # the merge commit that is actually checked out
+        run: bash scripts/build/build-image.sh "$IMAGE_NAME"
+      - name: SBOM
+        run: bash scripts/security/sbom.sh "docker:$(cat .atlas-last-image)"
+      - name: Vulnerability scan and gate
+        run: bash scripts/security/scan.sh "docker:$(cat .atlas-last-image)"
+      - name: Gate report to job summary
+        if: always()
+        run: cat build/supply-chain/*/gate.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "no gate report" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: supply-chain-reports-pr-${{ github.event.pull_request.number }}
+          path: build/supply-chain/
+          if-no-files-found: warn
+          retention-days: 14
+
+  release:
+    name: build, scan, sign, attest, verify (main)
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    # Reviewers and branch rules can be required on this environment in the repository settings;
+    # the OIDC subject then also names it, which a future cloud deployment can be scoped to.
+    environment: release
+    permissions:
+      contents: read
+      packages: write       # push the image, its signature and attestations to GHCR
+      id-token: write       # OIDC token: Fulcio certificate (cosign) and provenance signing
+      attestations: write   # store the build provenance in the repository's attestation API
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned cosign, syft, grype (SHA256 + signature verified)
+        run: bash scripts/setup/install-ci-tools.sh
+      - name: Image repository (GHCR requires lowercase)
+        run: echo "IMAGE_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}" >> "$GITHUB_ENV"
+      - name: Log in to GHCR with the job token
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build (base image signatures verified first)
+        env:
+          ATLAS_GIT_COMMIT: ${{ github.sha }}
+          ATLAS_SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: bash scripts/build/build-image.sh "$IMAGE_REPO"
+      - name: Push and resolve the immutable digest
+        id: push
+        run: |
+          image=$(cat .atlas-last-image)
+          docker push -q "$image" >/dev/null
+          digest=$(docker buildx imagetools inspect "$image" --format '{{json .Manifest.Digest}}' | tr -d '"')
+          [[ "$digest" == sha256:* ]] || { echo "::error::cannot resolve digest of $image"; exit 1; }
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "IMAGE_REF=${IMAGE_REPO}@${digest}" >> "$GITHUB_ENV"
+          echo "pushed ${IMAGE_REPO}@${digest}"
+      - name: SBOM (from the registry, by digest)
+        run: bash scripts/security/sbom.sh "$IMAGE_REF"
+      - name: Vulnerability scan and gate (a BLOCK verdict stops the job here)
+        run: bash scripts/security/scan.sh "$IMAGE_REF"
+      - name: Keyless signature and attestations (SBOM, gate verdict)
+        env:
+          ATLAS_SIGNING_MODE: keyless
+        run: bash scripts/security/sign.sh "$IMAGE_REF"
+      - name: Build provenance (GitHub artifact attestation)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE_REPO }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - name: Verify signature, attestations and provenance against the workflow identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATLAS_VERIFY_IDENTITY: ${{ github.server_url }}/${{ github.workflow_ref }}
+        run: |
+          bash scripts/security/verify.sh "$IMAGE_REF" | tee -a "build/verify.log"
+          gh attestation verify "oci://$IMAGE_REF" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/supply-chain.yml" \
+            --format json > build/provenance-verification.json
+          jq -r '.[0].verificationResult.statement.predicateType' build/provenance-verification.json
+      - name: Report to job summary
+        if: always()
+        run: |
+          {
+            echo "### Image"; echo; echo "\`${IMAGE_REF:-not pushed}\`"; echo
+            cat build/supply-chain/*/gate.md 2>/dev/null || echo "no gate report"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: supply-chain-reports-${{ github.sha }}
+          path: |
+            build/supply-chain/
+            build/verify.log
+            build/provenance-verification.json
+          if-no-files-found: warn
+          retention-days: 90

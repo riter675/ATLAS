@@ -3,6 +3,8 @@
 #   ATLAS_GIT_COMMIT=<sha> scripts/build/build-image.sh [image-repo]
 # GIT_COMMIT comes from ATLAS_GIT_COMMIT, else from `git rev-parse HEAD` when a .git directory
 # exists. BUILD_DATE is the commit time when known (stable across rebuilds of one commit).
+# ATLAS_SOURCE_URL (optional) sets org.opencontainers.image.source; it overrides the base
+# image's value, which otherwise points at the Chainguard repository.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -31,6 +33,7 @@ docker build \
   --build-arg APP_VERSION="$VERSION" \
   --build-arg GIT_COMMIT="$COMMIT" \
   --build-arg BUILD_DATE="$BUILD_DATE" \
+  --build-arg SOURCE_URL="${ATLAS_SOURCE_URL:-unknown}" \
   --tag "${REPO}:${TAG}" \
   application/
 

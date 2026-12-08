@@ -53,6 +53,29 @@ image_config() {
   oci_curl "https://$host/v2/$name/blobs/$cfg"
 }
 
+# Parse an image argument for sbom.sh / scan.sh. Sets three globals:
+#   IMG_SOURCE  what syft/grype read ("registry:repo@sha256:..." or "docker:image:tag")
+#   IMG_KEY     repo@sha256:... used for the output directory and recorded in reports
+#   IMG_SCOPE   repository name, matched against policy exception scopes
+# "docker:<image>" is a local pre-merge scan (pull requests: nothing is pushed). Its gate result
+# names the local image, never a registry digest, so sign.sh can never sign on its basis.
+# shellcheck disable=SC2034  # IMG_* are read by the calling script
+parse_image_arg() {
+  local ref=$1 name id
+  if [[ "$ref" == docker:* ]]; then
+    name=${ref#docker:}
+    id=$(docker image inspect -f '{{.Id}}' "$name" 2>/dev/null) || fail "local image not found: $name" 2
+    IMG_SOURCE="$ref"; IMG_KEY="$ref@$id"; IMG_SCOPE="$name"
+    if [[ "${IMG_SCOPE##*/}" == *:* ]]; then IMG_SCOPE="${IMG_SCOPE%:*}"; fi
+  elif [[ "$ref" == *@sha256:* ]]; then
+    IMG_SOURCE="registry:$ref"; IMG_KEY="$ref"; IMG_SCOPE="${ref%@*}"
+    # drop a tag (a colon in the LAST path segment), never the registry port
+    if [[ "${IMG_SCOPE##*/}" == *:* ]]; then IMG_SCOPE="${IMG_SCOPE%:*}"; fi
+  else
+    fail "an immutable digest reference (repo@sha256:...) or docker:<image> is required, got '${ref:-nothing}'" 2
+  fi
+}
+
 # Output directory for one image digest: build/supply-chain/<first 12 hex chars>
 out_dir_for() {
   local d=${1##*@sha256:}

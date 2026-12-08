@@ -3,6 +3,7 @@
 #   scripts/deploy/install-kyverno.sh
 set -euo pipefail
 ATLAS_TOOL=atlas-kyverno
+# shellcheck source=../lib/common.sh
 source "$(dirname "$0")/../lib/common.sh"
 require helm cosign kubectl curl
 

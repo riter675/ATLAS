@@ -4,6 +4,7 @@
 # Each case states its expectation; the script exits 1 if any actual result differs.
 set -uo pipefail
 ATLAS_TOOL=atlas-negative
+# shellcheck source=../../scripts/lib/common.sh
 source "$(dirname "$0")/../../scripts/lib/common.sh"
 
 SIGNED="$1"; VULN="$2"
@@ -34,7 +35,7 @@ echo "== 4. tampered image: same tag, different content"
 repo=${SIGNED%@*}
 tag="$repo:tamper-test"
 # Rebuild the app with one extra file. Content changes, so the digest changes; nothing else differs.
-mkdir -p "$TMP/ctx" && cp -r "$ATLAS_ROOT/application/." "$TMP/ctx/"
+mkdir -p "$TMP/ctx" && cp -R "$ATLAS_ROOT/application/." "$TMP/ctx/"
 echo 'TAMPERED = True' >> "$TMP/ctx/app/__init__.py"
 docker build -q -t "$tag" "$TMP/ctx" >/dev/null
 docker push -q "$tag" >/dev/null

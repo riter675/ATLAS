@@ -71,7 +71,7 @@ sudo -E apt-get install -y -q docker-ce docker-ce-cli containerd.io docker-build
 sudo systemctl enable --now docker >/dev/null
 # docker group membership is root-equivalent; accepted here because the admin user
 # already holds sudo (see docs/installation/ATLAS_VM_INSTALLATION.md, access model).
-id -nG "$(id -un)" | grep -qw docker || sudo usermod -aG docker "$(id -un)"
+grep -qw docker <<<"$(id -nG "$(id -un)")" || sudo usermod -aG docker "$(id -un)"
 
 # ---------------------------------------------------------------------------------------
 log "cosign $COSIGN_VERSION"

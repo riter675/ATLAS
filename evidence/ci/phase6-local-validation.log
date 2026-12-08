@@ -1,0 +1,44 @@
+### install-ci-tools.sh (no sudo, temp dir)
+[atlas-ci-tools] cosign 3.1.6: sha256 OK, signature OK
+[atlas-ci-tools] syft 1.57.2: sha256 OK, signed checksums OK
+[atlas-ci-tools] grype 0.122.1: sha256 OK, signed checksums OK
+[atlas-ci-tools] installed into /tmp/tmp.qHg0EIlur3/bin
+GitVersion:    v3.1.6
+
+### PR path: build + SBOM + scan on the local image
+#13 unpacking to docker.io/library/atlas-regression:0.1.0-unknown done
+#13 DONE 0.1s
+[atlas-build] built atlas-regression:0.1.0-unknown  image-id=sha256:8ab03b59ddcaabee3fc5434b46ec5d96999bdf3f3d7a6cb777bc131972afb900
+[atlas-sbom] 45 packages -> /home/atlasadmin/atlas/build/supply-chain/8ab03b59ddca/sbom.{spdx,cdx}.json
+/home/atlasadmin/atlas/build/supply-chain/8ab03b59ddca
+  Status:    valid
+[atlas-scan] scanning docker:atlas-regression:0.1.0-unknown
+[atlas-gate] PASS: critical=0 high=0 medium=1 low=1 unfixed=3 blocking=0 waived=0 ignored_exceptions=0
+[atlas-scan] reports: /home/atlasadmin/atlas/build/supply-chain/8ab03b59ddca/gate.md, /home/atlasadmin/atlas/build/supply-chain/8ab03b59ddca/gate.json, /home/atlasadmin/atlas/build/supply-chain/8ab03b59ddca/grype.json, /home/atlasadmin/atlas/build/supply-chain/8ab03b59ddca/grype.table.txt
+scan rc=0
+
+### keyless mode refused outside GitHub Actions
+[atlas-sign] ERROR: keyless mode needs a GitHub Actions job with 'id-token: write'
+
+### docker: gate result cannot authorise signing
+pushed localhost:5001/atlas-regression@sha256:8ab03b59ddcaabee3fc5434b46ec5d96999bdf3f3d7a6cb777bc131972afb900
+[atlas-sign] ERROR: gate result belongs to docker:atlas-regression:0.1.0-unknown@sha256:8ab03b59ddcaabee3fc5434b46ec5d96999bdf3f3d7a6cb777bc131972afb900, not localhost:5001/atlas-regression@sha256:8ab03b59ddcaabee3fc5434b46ec5d96999bdf3f3d7a6cb777bc131972afb900
+
+### key-mode regression: registry path, sign, verify
+/home/atlasadmin/atlas/build/supply-chain/8ab03b59ddca
+[atlas-gate] PASS: critical=0 high=0 medium=1 low=1 unfixed=3 blocking=0 waived=0 ignored_exceptions=0
+[atlas-sign] image signed
+[atlas-sign] attestation attached: SBOM (SPDX) (spdxjson)
+[atlas-sign] attestation attached: SLSA v1 provenance (local) (slsaprovenance1)
+[atlas-sign] attestation attached: vulnerability gate result (https://atlas.local/attestations/vuln-gate/v1)
+[atlas-sign] done -> /home/atlasadmin/atlas/build/supply-chain/8ab03b59ddca/signing.json
+[atlas-verify] PASS signature  "docker-manifest-digest":"sha256:8ab03b59ddcaabee3fc5434b46ec5d96999bdf3f3d7a6cb777bc131972afb900"
+[atlas-verify] PASS attestation spdxjson
+[atlas-verify] PASS attestation slsaprovenance1
+[atlas-verify] PASS attestation https://atlas.local/attestations/vuln-gate/v1 verdict=PASS
+[atlas-verify] VERIFIED localhost:5001/atlas-regression@sha256:8ab03b59ddcaabee3fc5434b46ec5d96999bdf3f3d7a6cb777bc131972afb900
+{"mode":"key","tlog":"none (offline local demo key)","attestations":["https://spdx.dev/Document","https://slsa.dev/provenance/v1","https://atlas.local/attestations/vuln-gate/v1"]}
+unknown
+
+### sign.sh refuses an image whose revision label is not a commit SHA
+[atlas-sign] ERROR: image revision label is 'unknown', not a commit SHA: build with ATLAS_GIT_COMMIT set (provenance would be meaningless)

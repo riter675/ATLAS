@@ -4,6 +4,7 @@
 # stdout: localhost:5001/<name>@sha256:...   (everything downstream uses this digest)
 set -euo pipefail
 ATLAS_TOOL=atlas-push
+# shellcheck source=../lib/common.sh
 source "$(dirname "$0")/../lib/common.sh"
 require docker
 

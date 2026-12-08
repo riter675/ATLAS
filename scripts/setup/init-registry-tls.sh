@@ -17,6 +17,7 @@
 # (/etc/docker/certs.d), and — by create-cluster.sh / install-kyverno.sh — kind and Kyverno.
 set -euo pipefail
 ATLAS_TOOL=atlas-registry-tls
+# shellcheck source=../lib/common.sh
 source "$(dirname "$0")/../lib/common.sh"
 require openssl sudo
 

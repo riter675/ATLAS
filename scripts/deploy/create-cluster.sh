@@ -8,6 +8,7 @@
 # are found under both names.
 set -euo pipefail
 ATLAS_TOOL=atlas-cluster
+# shellcheck source=../lib/common.sh
 source "$(dirname "$0")/../lib/common.sh"
 require kind kubectl docker
 
@@ -17,7 +18,7 @@ REG_INTERNAL="${REG_NAME}:5000"
 
 bash "$ATLAS_ROOT/scripts/setup/start-registry.sh"
 
-if kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; then
+if grep -qx "$CLUSTER" < <(kind get clusters 2>/dev/null); then
   log "cluster '$CLUSTER' already exists"
 else
   log "creating cluster '$CLUSTER' (this pulls the node image the first time)"

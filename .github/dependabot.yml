@@ -1,0 +1,27 @@
+# Pinned SHAs and digests only stay safe if someone updates them: Dependabot proposes the
+# bumps as pull requests, which then go through the same supply-chain pipeline.
+# The 7-day cooldown is a guard against compromised releases, which are usually caught and
+# pulled within days.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7   # let a fresh release be vetted (or yanked) before it is proposed
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /application
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7   # let a fresh release be vetted (or yanked) before it is proposed
+  - package-ecosystem: docker
+    directory: /application
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7   # let a fresh release be vetted (or yanked) before it is proposed

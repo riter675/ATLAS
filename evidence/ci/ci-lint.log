@@ -1,0 +1,14 @@
+# CI static checks — 2026-12-08T00:52:00Z, run on atlas-node-01
+- rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+- ghcr.io/zizmorcore/zizmor@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
+- koalaman/shellcheck@sha256:c9a9cafadb136460fb5a362f6d111427486be1762adb3493d80a56a53c1cc00f
+
+$ actionlint .github/workflows/supply-chain.yml   (actionlint 1.7.12; bundled shellcheck checks run: blocks)
+exit code: 0
+
+$ zizmor --offline .github   (zizmor 1.33.1)
+No findings to report. Good job!
+exit code: 0
+
+$ shellcheck -S warning scripts/lib/common.sh scripts/*/*.sh tests/*/*.sh   (version: 0.12.0)
+exit code: 0

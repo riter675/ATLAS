@@ -6,6 +6,7 @@
 # The reference workload is deployed first and must become Ready and answer /health.
 set -uo pipefail
 ATLAS_TOOL=atlas-admission
+# shellcheck source=../../scripts/lib/common.sh
 source "$(dirname "$0")/../../scripts/lib/common.sh"
 require kubectl jq
 
