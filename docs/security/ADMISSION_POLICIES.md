@@ -106,7 +106,7 @@ The first run did not pass, and the failures were real defects. They are kept he
 - **The registry certificate lasts 90 days, and the CA 397 days.** `init-registry-tls.sh` reissues the server certificate when fewer than 30 days remain; rotating the CA requires re-running `create-cluster.sh` and `install-kyverno.sh`. There is no automated rotation.
 - **Pod Security Admission** is set to `warn` and `audit` (`restricted`), not `enforce`. This keeps Kyverno as the single, observable enforcement point for the evidence. In production, enforcing PSA `restricted` as a second layer is reasonable.
 - **Excluded namespaces** (`kube-system`, `kyverno`, and so on) are not covered. Anyone who can create Pods there bypasses these controls, so RBAC must restrict access to them.
-- **Admission is a point-in-time check.** A CVE published after deployment does not evict a running Pod. Kyverno background scans and reports, together with a periodic re-scan, address that. They are not part of this phase.
+- **Admission is a point-in-time check.** A CVE published after deployment does not evict a running Pod. Kyverno background scans and reports, together with the weekly re-scan (`.github/workflows/rescan.yml`), address that. They are not part of this phase.
 
 ## 6. Reproduce
 

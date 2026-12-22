@@ -126,5 +126,5 @@ Unit tests: 16 application tests and 27 security-tooling tests pass (`scripts/bu
 - **No transparency log for the local signatures** (see §4): a compromised key could sign without public trace. CI keyless signing addresses this.
 - **The private demo key sits on the same VM that builds.** There is no HSM or KMS, and therefore no separation of duties between building and signing in local mode.
 - **SLSA Build L1 at most** for local provenance (see §5).
-- **Scan results are a snapshot of one database date.** A periodic rescan is planned for CI.
+- **Scan results are a snapshot of one database date.** The weekly `rescan` workflow re-scans the image released from `main` with the current database and opens an issue when it no longer passes. Admission still trusts the verdict attested at build time (threat T13).
 - **`pip-tools` in `lock-deps.sh` is pinned by version, not by hash.** It only generates the locks and is never shipped.

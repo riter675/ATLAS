@@ -1,0 +1,118 @@
+# ATLAS — weekly re-evaluation of what is already released (threat T13).
+#
+# Admission checks the gate verdict attested at build time. A CVE published afterwards does not
+# change that verdict, so a released image can stay "PASS" while it is no longer acceptable.
+# This workflow closes the detection gap; it does not sign, publish or deploy anything:
+#   1. base-images: are the pinned Chainguard digests still the current ones? Dependabot cannot
+#      tell (it reads the "latest" tag, which never changes), so stale pins are reported here.
+#   2. released-image: rescan the image built from the current main commit with today's
+#      vulnerability database and the same gate policy.
+# Each check opens (or comments on) one issue when it fails, and the job fails visibly.
+name: rescan
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"   # Mondays 06:17 UTC, after Chainguard's daily rebuilds
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: rescan
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  IMAGE_NAME: atlas-demo-api
+
+jobs:
+  base-images:
+    name: base image freshness
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write         # open or comment on the "stale base images" issue
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare pinned digests with the current ones
+        id: check
+        run: |
+          set +e
+          bash scripts/build/update-base-images.sh --check > build-base-check.txt 2> build-base-check.log
+          rc=$?
+          set -e
+          cat build-base-check.log
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          [[ $rc -eq 0 || $rc -eq 10 ]] || { echo "::error::freshness check failed (rc=$rc)"; exit 1; }
+      - name: Report stale pins in an issue
+        if: steps.check.outputs.rc == '10'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "The base images pinned in \`application/Dockerfile\` are older than the current Chainguard digests:"
+            echo; echo '```'; cat build-base-check.txt; echo '```'; echo
+            echo "Update with \`scripts/build/update-base-images.sh --apply\` (verifies Chainguard's signature first), then rebuild and scan."
+            echo; echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > body.md
+          bash scripts/ci/upsert-issue.sh "[rescan] base images are stale" body.md
+          echo "::warning::base images are stale"
+
+  released-image:
+    name: rescan the released image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write         # open or comment on the "released image blocked" issue
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned cosign, syft, grype (SHA256 + signature verified)
+        run: bash scripts/setup/install-ci-tools.sh
+      - name: Resolve the image released from the current main commit
+        run: |
+          source scripts/lib/common.sh
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' application/pyproject.toml)
+          tagged="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}:${version}-${GITHUB_SHA:0:12}"
+          ref=$(resolve_digest "$tagged")
+          echo "IMAGE_REF=$ref" >> "$GITHUB_ENV"
+          echo "rescanning $tagged -> $ref"
+      - name: Rescan with today's vulnerability database
+        id: scan
+        run: |
+          set +e
+          bash scripts/security/scan.sh "$IMAGE_REF"
+          rc=$?
+          set -e
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          cat build/supply-chain/*/gate.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          [[ $rc -eq 0 || $rc -eq 1 ]] || { echo "::error::scan failed (rc=$rc)"; exit 1; }
+      - name: Report a released image that no longer passes the gate
+        if: steps.scan.outputs.rc == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "\`$IMAGE_REF\` was signed with a PASS verdict, but no longer passes the gate with today's database."
+            echo "Admission still accepts it, because the attested verdict is the one from build time."
+            echo; cat build/supply-chain/*/gate.md; echo
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > body.md
+          bash scripts/ci/upsert-issue.sh "[rescan] released image no longer passes the gate" body.md
+          echo "::error::released image no longer passes the gate"
+          exit 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: rescan-${{ github.run_id }}
+          path: build/supply-chain/
+          if-no-files-found: warn
+          retention-days: 30

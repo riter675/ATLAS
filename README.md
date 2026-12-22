@@ -138,7 +138,7 @@ All are documented where they occurred.
 
 - **Local signing** uses a key that lives on the build VM, with no transparency log, and its provenance is SLSA Build L1.
 - **CI** keyless signing and L2 provenance work and verify, but the admission policy trusts only the local key, so CI-built images are **not admitted** yet.
-- **Admission** is a point-in-time check: no rescanning of running images yet, and no runtime detection.
+- **Admission** is a point-in-time check. A weekly workflow re-scans the released image and opens an issue when it no longer passes, but it does not block or evict anything, and there is no runtime detection.
 - **Lab scale**: single node, single Kyverno replica (fail closed, so an outage blocks deployments).
 
 Full list: [STATUS_LIMITATIONS_ROADMAP.md](docs/STATUS_LIMITATIONS_ROADMAP.md).
@@ -146,7 +146,7 @@ Full list: [STATUS_LIMITATIONS_ROADMAP.md](docs/STATUS_LIMITATIONS_ROADMAP.md).
 ## Roadmap
 
 1. Add the keyless attestor to the admission policy, and protect `main` and the `release` environment.
-2. Scheduled rescans of released digests.
+2. Act on a failed rescan (refuse admission of images whose verdict is stale), not only report it.
 3. Secret scanning and dependency review on pull requests.
 4. SLSA Build L3 through an isolated reusable workflow.
 5. AKS deployment through the prepared OIDC identity, only on explicit decision.

@@ -70,7 +70,7 @@ Four statuses, used consistently across the repository:
 In order of value to the project's question ("can anything unapproved reach the cluster?"):
 
 1. **Admit CI-built images.** The pipeline has run on GitHub and its L2 provenance is verified (`evidence/ci/first-github-run.md`). Next: add a keyless attestor (workflow identity) and GHCR to the Kyverno policies, and protect `main` and the `release` environment on GitHub.
-2. **Rescanning.** A scheduled workflow re-scans the released digests and opens an issue (or revokes approval) when the gate result changes.
+2. **Act on rescans.** The weekly `rescan` workflow detects a released image that no longer passes and stale base-image pins. Next: give the gate attestation a validity period, so that admission refuses a verdict older than N days.
 3. **Secret scanning and dependency review** on pull requests.
 4. **Reusable, isolated build workflow** to reach SLSA Build L3.
 5. **Policy-as-code tests in CI**: `kyverno test` on the policies, independent of a cluster.
