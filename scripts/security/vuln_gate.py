@@ -83,19 +83,38 @@ def validate_exceptions(raw: list[dict], scope: str, today: dt.date, max_days: i
             rule.problems.append("expires must be a TOML date (YYYY-MM-DD)")
         if item.get("risk_decision") and item["risk_decision"] not in RISK_DECISIONS:
             rule.problems.append(f"risk_decision must be one of {sorted(RISK_DECISIONS)}")
-        if item.get("scope") and item["scope"] != scope:
-            rule.problems.append(f"out of scope (covers {item['scope']}, image is {scope})")
+        # scope: one image repository, or a list (e.g. the local registry and GHCR names of
+        # the same image).
+        scopes = item.get("scope") or []
+        scopes = [scopes] if isinstance(scopes, str) else list(scopes)
+        if scopes and scope not in scopes:
+            rule.problems.append(f"out of scope (covers {', '.join(scopes)}, image is {scope})")
+        # versions (optional): the exception then covers only these exact package versions, so a
+        # waiver written for a patched build cannot silently cover an older, vulnerable one.
+        versions = item.get("versions")
+        if versions is not None and (not isinstance(versions, list) or not versions
+                                     or not all(isinstance(v, str) and v for v in versions)):
+            rule.problems.append("versions must be a non-empty list of version strings")
         rules.append(rule)
     return rules
 
 
 def evaluate(findings: list[Finding], policy: dict, rules: list[ExceptionRule]) -> None:
     block, waivable = set(policy["block_severities"]), set(policy["waivable_severities"])
-    by_key = {r.key: r for r in rules}
+    by_key: dict[tuple[str, str], list[ExceptionRule]] = {}
+    for r in rules:
+        by_key.setdefault(r.key, []).append(r)
     for f in findings:
         if f.severity not in block:
             continue
-        rule = by_key.get((f.vuln_id, f.package))
+        candidates = by_key.get((f.vuln_id, f.package), [])
+        # A valid rule that covers this version wins; otherwise report the first rule's problem.
+        covering = [r for r in candidates if not r.problems and
+                    (r.raw.get("versions") is None or f.version in r.raw["versions"])]
+        rule = covering[0] if covering else (candidates[0] if candidates else None)
+        if rule is not None and not rule.problems and rule not in covering:
+            f.decision, f.note = "block", f"exception covers versions {rule.raw['versions']}, not {f.version}"
+            continue
         if rule is None:
             f.decision = "block"
         elif f.severity not in waivable:

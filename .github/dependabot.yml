@@ -19,6 +19,9 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7   # let a fresh release be vetted (or yanked) before it is proposed
+  # Chainguard base images are pinned as latest@sha256: Dependabot reads the tag, which never
+  # changes, so it never proposes them. scripts/build/update-base-images.sh and the weekly
+  # rescan workflow cover them; this entry stays for any versioned base added later.
   - package-ecosystem: docker
     directory: /application
     schedule:

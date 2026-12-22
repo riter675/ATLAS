@@ -2,7 +2,7 @@
 
 Phase 6 of ATLAS. Workflow: [`.github/workflows/supply-chain.yml`](../../.github/workflows/supply-chain.yml).
 
-> **Status, stated precisely.** The workflow is statically checked (actionlint, zizmor, ShellCheck: no findings) and **ran successfully on GitHub** on 2026-12-08 (reference run [47965853034](https://github.com/riter675/ATLAS/actions/runs/47965853034), commit `6fb2db6`). Keyless signing, the GHCR push, the artifact attestation and `gh attestation verify` all passed. The signature, attestations and SLSA provenance were then verified again outside GitHub Actions, including a negative identity test: [`evidence/ci/first-github-run.md`](../../evidence/ci/first-github-run.md). Not yet exercised: the pull-request path (`pr-check`), and the admission of CI-built images (§7).
+> **Status, stated precisely.** The workflow is statically checked (actionlint, zizmor, ShellCheck: no findings) and **ran successfully on GitHub** on 2026-12-08 (reference run [47965853034](https://github.com/riter675/ATLAS/actions/runs/47965853034), commit `6fb2db6`). Keyless signing, the GHCR push, the artifact attestation and `gh attestation verify` all passed. The signature, attestations and SLSA provenance were then verified again outside GitHub Actions, including a negative identity test: [`evidence/ci/first-github-run.md`](../../evidence/ci/first-github-run.md). The pull-request path ran for the first time on 2026-12-22, on two Dependabot pull requests, and **blocked** them at the gate, as designed (§4a). Not yet exercised: the admission of CI-built images (§7), and the `rescan` workflow (§4b), which was tested locally only.
 
 ## 1. What runs, and when
 
@@ -70,6 +70,25 @@ The same two commands verify the image from anywhere after the fact.
 
 A pull request builds the image and runs SBOM and scan against the **local** image (`docker:<image>` source in `sbom.sh` / `scan.sh`). Nothing is pushed or signed. The gate result names the local image, not a registry digest, and `sign.sh` refuses any gate result that does not belong to the exact digest it signs. This was tested: signing the pushed copy of an image whose only gate result came from a `docker:` scan is refused (`evidence/ci/phase6-local-validation.log`).
 
+## 4a. First real pull requests (2026-12-22): the gate blocked them
+
+Dependabot opened two pull requests on 2026-12-22 (fastapi 0.165.2 → 0.168.1, uvicorn 0.56.0 → 0.57.0). Both failed at *Vulnerability scan and gate*. The Python packages were not the cause (OSV lists no advisory for any pinned package). The base image was: its digest, pinned on 2026-12-08, contained glibc 2.44-r32, and CVE-2026-136270 and CVE-2026-146837/146838 (High) had been published on 2026-12-17 with fixes in later Wolfi releases. Re-scanning the image built on that base reproduced the verdict on the VM: 7 High, BLOCK (`evidence/validation/rescan-2026-12-22.md`).
+
+Two lessons, both acted on:
+- **Dependabot cannot follow a `latest@sha256` pin**: it reads the tag, which never changes. `scripts/build/update-base-images.sh` now resolves the current digests, verifies Chainguard's signature and pins them.
+- **A signed PASS ages.** The image released on 2026-12-08 kept its PASS attestation while carrying the same CVEs. See §4b.
+
+## 4b. Weekly rescan (`.github/workflows/rescan.yml`)
+
+Every Monday, and on demand, with no write access to code or packages (`contents: read`, `issues: write`):
+
+| Job | What it checks | On failure |
+|---|---|---|
+| base image freshness | `update-base-images.sh --check`: pinned digests vs. current Chainguard digests | opens or comments on the issue *[rescan] base images are stale*; job succeeds with a warning |
+| rescan the released image | resolves the GHCR image of the current `main` commit and runs the same gate with today's database | opens or comments on *[rescan] released image no longer passes the gate*; job fails |
+
+It detects; it does not block or evict. Admission still trusts the verdict attested at build time (threat T13). The issue is the trigger for a rebuild.
+
 ## 5. Validation performed (2026-12-08)
 
 | Check | Result | Evidence |
@@ -84,7 +103,7 @@ A pull request builds the image and runs SBOM and scan against the **local** ima
 | Key-mode regression after the `sign.sh` refactor | sign + 3 attestations + verify: PASS | same |
 | Signing an image whose revision label is not a commit SHA | refused (new check) | same |
 | Unit and security-tooling tests (builder image, Python 3.15.2) | 16 + 27 passed, Dockerfile policy PASS | `evidence/ci/unit-tests.log` |
-| **Workflow run on GitHub** | **not run**: no remote yet | — |
+| **Workflow run on GitHub** | passed on 2026-12-08 (see status note above) | `evidence/ci/first-github-run.md` |
 
 The Docker images used for linting were pinned by the digests recorded in the log.
 

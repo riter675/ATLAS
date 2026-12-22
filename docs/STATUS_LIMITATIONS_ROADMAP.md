@@ -22,13 +22,14 @@ Four statuses, used consistently across the repository:
 | Kyverno admission: 7 policies, fail closed | **Tested** | 12/12 cases on every run (Phase 5 reference run, Phase 7 demo, main and fresh-clone runs) |
 | One-command demo, `atlas-*` commands | **Tested** | `bin/atlas-demo` runs, `evidence/validation/` |
 | Reproduction from a fresh clone with another signing key | **Tested** | `evidence/reproduction/` (attempt 1 failed and was fixed; attempt 2 passed) |
-| GitHub Actions pipeline (keyless signing, GitHub provenance) | **Tested** on `main`; PR path not yet exercised | Run 47965853034 and independent re-verification: `evidence/ci/first-github-run.md` |
+| GitHub Actions pipeline (keyless signing, GitHub provenance) | **Tested** on `main` and on pull requests (the gate blocked two Dependabot PRs on 2026-12-22, as designed) | Run 47965853034 and independent re-verification: `evidence/ci/first-github-run.md` |
 | SLSA Build L2 for CI-built images | **Tested** | GitHub artifact attestation (L2 per GitHub's documentation), verified with Cosign outside GitHub: `evidence/ci/first-github-run.md` |
 | Azure extension (ACR + OIDC identity) | **Implemented**: never applied | `tofu validate` and 5/5 offline tests; no subscription used |
 | Kyverno attestor for CI (keyless) images | **Planned** | `CI_PIPELINE.md` §7; CI images are signed and verifiable, but the cluster does not admit them yet |
 | Branch protection and `release` environment reviewers | **Planned** (GitHub settings, owner) | Threat T12 |
 | SLSA Build L3 (isolated reusable workflow) | **Planned** | — |
-| Continuous rescanning of running images | **Planned** | Threat T13 |
+| Base-image freshness check | **Tested** locally | `update-base-images.sh`: stale pins found and refreshed on 2026-12-22 (signatures verified) |
+| Weekly rescan of the released image | **Implemented**: script path tested on the VM, workflow not yet run on GitHub | Threat T13 (detection only); `evidence/validation/rescan-2026-12-22.md` |
 | Secret scanning in CI | **Planned** | Threat T14 |
 | Runtime detection (Falco or Tetragon) | **Planned** | Threat model §4 |
 

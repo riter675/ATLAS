@@ -23,10 +23,10 @@ TODAY = dt.date(2026, 12, 8)
 POLICY = {"block_severities": ["Critical", "High"], "waivable_severities": ["High"], "max_exception_days": 90}
 
 
-def match(vid: str, sev: str, pkg: str = "libfoo", fix: str = "fixed") -> dict:
+def match(vid: str, sev: str, pkg: str = "libfoo", fix: str = "fixed", version: str = "1.0") -> dict:
     return {
         "vulnerability": {"id": vid, "severity": sev, "fix": {"state": fix, "versions": ["2.0"] if fix == "fixed" else []}},
-        "artifact": {"name": pkg, "version": "1.0", "type": "deb"},
+        "artifact": {"name": pkg, "version": version, "type": "deb"},
     }
 
 
@@ -77,6 +77,9 @@ def test_critical_cannot_be_waived() -> None:
         {"justification": ""},                      # missing justification
         {"risk_decision": "ignore"},                # not an allowed decision
         {"expires": dt.date(2027, 6, 1)},           # longer than 90 days
+        {"versions": []},                           # empty version list
+        {"versions": "1.0"},                        # not a list
+        {"scope": ["ghcr.io/x/atlas-demo-api"]},    # list that does not name this image
     ],
 )
 def test_invalid_exception_does_not_waive(override: dict) -> None:
@@ -113,3 +116,21 @@ def test_cli_exit_codes_and_reports(tmp_path: Path) -> None:
     assert json.loads((tmp_path / "out/gate.json").read_text())["verdict"] == "PASS"
     assert cli([match("CVE-2", "Critical")]) == 1
     assert "BLOCK" in (tmp_path / "out/gate.md").read_text()
+
+
+def test_exception_scope_may_list_several_repositories() -> None:
+    rule = exception(scope=["ghcr.io/x/atlas-demo-api", SCOPE])
+    assert run([match("CVE-2026-0002", "High")], [rule]) == {"CVE-2026-0002": "waived"}
+
+
+def test_versioned_exception_covers_only_listed_versions() -> None:
+    rule = exception(versions=["2.44-r39"])
+    assert run([match("CVE-2026-0002", "High", version="2.44-r39")], [rule]) == {"CVE-2026-0002": "waived"}
+    findings = gate.load_findings({"matches": [match("CVE-2026-0002", "High", version="2.44-r32")]})
+    gate.evaluate(findings, POLICY, gate.validate_exceptions([rule], SCOPE, TODAY, 90))
+    assert findings[0].decision == "block" and "not 2.44-r32" in findings[0].note
+
+
+def test_a_valid_rule_wins_over_an_invalid_duplicate() -> None:
+    rules = [exception(scope="localhost:5001/other-image"), exception()]
+    assert run([match("CVE-2026-0002", "High")], rules) == {"CVE-2026-0002": "waived"}
