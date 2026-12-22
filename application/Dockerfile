@@ -2,13 +2,13 @@
 # Build context: application/
 #   docker build --build-arg APP_VERSION=... --build-arg GIT_COMMIT=... --build-arg BUILD_DATE=... -t atlas-demo-api application/
 #
-# Base images: Chainguard (Wolfi) Python, pinned by digest (resolved 2026-12-08).
+# Base images: Chainguard (Wolfi) Python, pinned by digest (resolved 2026-12-22).
 # Chosen from scan data: the Debian slim base carried 82 High CVEs (55 marked "won't fix"),
 # while this base had 0 Critical / 0 High (docs/decisions/ADR-0001-base-image.md).
 # A tag can be re-pointed; a digest cannot. scripts/build/build-image.sh also verifies the
 # vendor's cosign signature on both digests before building.
-ARG BUILDER_IMAGE=cgr.dev/chainguard/python:latest-dev@sha256:f986be537cd1915982904bb071821cc97b4dedf65e79bfad394c1c2d35dca159
-ARG RUNTIME_IMAGE=cgr.dev/chainguard/python:latest@sha256:dbf4eef72b07e2112cc104eec4fed2ddf58d2a7e2e488283371f96bab9b94ae8
+ARG BUILDER_IMAGE=cgr.dev/chainguard/python:latest-dev@sha256:35930f6f77fed6f8510ebfd0634f50843368e65d4ee4695aff3330b29ef01bb9
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/python:latest@sha256:d490e5ff929cbdd22e93dc99c11eb67d568360d054e8675f2f3f6dc643341bc9
 
 # ---- builder: has a shell and pip; never shipped -----------------------------------------------
 FROM ${BUILDER_IMAGE} AS builder

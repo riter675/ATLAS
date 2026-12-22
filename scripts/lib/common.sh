@@ -64,11 +64,29 @@ oci_split() {
 
 oci_curl() { curl -fsSL --proto '=https' --tlsv1.2 -H "Accept: $OCI_ACCEPT" "$@"; }
 
+# Anonymous pull token for a public registry that answers 401 with a Bearer challenge
+# (cgr.dev, ghcr.io, Docker Hub). Prints nothing when the registry needs no token.
+registry_token() {
+  local host=$1 name=$2 challenge realm service
+  challenge=$(curl -sI --proto '=https' --tlsv1.2 -H "Accept: $OCI_ACCEPT" \
+                "https://$host/v2/$name/manifests/latest" 2>/dev/null \
+              | tr -d '\r' | awk 'tolower($1)=="www-authenticate:"{sub(/^[^:]*: */,""); print}')
+  [[ "$challenge" == Bearer* ]] || return 0
+  realm=$(sed -n 's/.*realm="\([^"]*\)".*/\1/p' <<<"$challenge")
+  service=$(sed -n 's/.*service="\([^"]*\)".*/\1/p' <<<"$challenge")
+  [[ "$realm" == https://* ]] || return 0
+  curl -fsSL --proto '=https' --tlsv1.2 -G "$realm" --data-urlencode "service=$service" \
+    --data-urlencode "scope=repository:$name:pull" | jq -r '.token // .access_token // empty'
+}
+
 # Resolve any reference (tag or digest) to an immutable repo@sha256:... reference.
+# Works for the ATLAS registry (no auth) and for public registries (anonymous token).
 resolve_digest() {
-  local ref=$1 host name tagdig digest
+  local ref=$1 host name tagdig digest token auth=()
   read -r host name tagdig < <(oci_split "$ref")
-  digest=$(oci_curl -I "https://$host/v2/$name/manifests/$tagdig" 2>/dev/null \
+  token=$(registry_token "$host" "$name" 2>/dev/null) || true
+  [[ -n "$token" ]] && auth=(-H "Authorization: Bearer $token")
+  digest=$(oci_curl -I "${auth[@]}" "https://$host/v2/$name/manifests/$tagdig" 2>/dev/null \
             | awk -F': ' 'tolower($1)=="docker-content-digest"{print $2}' | tr -d '\r') || true
   [[ "$digest" == sha256:* ]] || fail "cannot resolve digest for $ref (is it pushed? is the registry CA trusted?)"
   echo "${host}/${name}@${digest}"
