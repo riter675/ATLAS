@@ -30,7 +30,8 @@ Four statuses, used consistently across the repository:
 | SLSA Build L3 (isolated reusable workflow) | **Planned** | — |
 | Base-image freshness check | **Tested** locally | `update-base-images.sh`: stale pins found and refreshed on 2026-12-22 (signatures verified) |
 | Weekly rescan of the released image | **Implemented**: script path tested on the VM, workflow not yet run on GitHub | Threat T13 (detection only); `evidence/validation/rescan-2026-12-22.md` |
-| Secret scanning in CI | **Planned** | Threat T14 |
+| Secret scanning in CI (gitleaks, whole history) | **Tested** locally; wired into CI, not yet run on GitHub | Threat T14; `evidence/validation/ci-hardening-2026-12-22.md` |
+| Offline admission-policy tests in CI (`kyverno apply`, policies 20-70) | **Tested** locally (11/11; a weakened policy is caught); not yet run on GitHub | `tests/policy/policy-offline.sh` |
 | Runtime detection (Falco or Tetragon) | **Planned** | Threat model §4 |
 
 ## 2. Known limitations
@@ -72,8 +73,8 @@ In order of value to the project's question ("can anything unapproved reach the 
 
 1. **Admit CI-built images.** The pipeline has run on GitHub and its L2 provenance is verified (`evidence/ci/first-github-run.md`). Next: add a keyless attestor (workflow identity) and GHCR to the Kyverno policies, and protect `main` and the `release` environment on GitHub.
 2. **Act on rescans.** The weekly `rescan` workflow detects a released image that no longer passes and stale base-image pins. Next: give the gate attestation a validity period, so that admission refuses a verdict older than N days.
-3. **Secret scanning and dependency review** on pull requests.
+3. **Dependency review** on pull requests (secret scanning is in place).
 4. **Reusable, isolated build workflow** to reach SLSA Build L3.
-5. **Policy-as-code tests in CI**: `kyverno test` on the policies, independent of a cluster.
+5. **Offline test of policy 10** (signatures): policies 20-70 are tested without a cluster in CI; policy 10 still needs the registry and is tested in-cluster only.
 6. **AKS deployment** through the prepared Azure identity: costed, and only on the owner's explicit decision.
 7. **Runtime detection** (Falco or Tetragon) to cover what admission cannot see.

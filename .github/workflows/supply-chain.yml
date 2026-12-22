@@ -43,12 +43,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0    # full history: the secret scan covers every commit, not only the tip
+      - name: Secret scan, whole history (gitleaks, pinned image, findings redacted)
+        run: bash scripts/security/secret-scan.sh
       # Python comes from the Dockerfile's digest-pinned builder image, not from setup-python:
       # tests then run on exactly the interpreter that ships in the image.
       - name: Unit tests, security-tooling tests, Dockerfile policy
         run: bash scripts/build/unit-tests.sh
       - name: ShellCheck
         run: shellcheck -S warning scripts/lib/common.sh scripts/*/*.sh tests/*/*.sh
+      - name: Install pinned cosign and Kyverno CLI (SHA256 + signature verified)
+        env:
+          ATLAS_CI_TOOLS: kyverno
+        run: bash scripts/setup/install-ci-tools.sh
+      - name: Admission policies, offline (kyverno apply, policies 20-70, 11 cases)
+        run: bash tests/policy/policy-offline.sh
 
   pr-check:
     name: build, SBOM, scan (pre-merge, nothing published)

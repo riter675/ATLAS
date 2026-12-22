@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # ATLAS — install the supply-chain tools a CI runner needs (cosign, syft, grype), at the SAME
 # pinned versions and with the SAME checks as the VM (infrastructure/vm/toolchain.lock):
+# (ATLAS_CI_TOOLS selects the tools; default "syft grype"; cosign is always installed first)
 #   SHA256 of every artifact, then its Sigstore signature against the expected signer.
 # No sudo: installs into $1 (default $RUNNER_TEMP/atlas-bin, else ~/.local/bin) and, on
 # GitHub Actions, adds it to $GITHUB_PATH.
@@ -48,8 +49,24 @@ anchore() { # name version url sha identity
   install -m 0755 "$WORK/$name" "$BIN/$name"
   log "$name $version: sha256 OK, signed checksums OK"
 }
-anchore syft  "$SYFT_VERSION"  "$SYFT_URL"  "$SYFT_SHA256"  "$SYFT_SIG_IDENTITY"
-anchore grype "$GRYPE_VERSION" "$GRYPE_URL" "$GRYPE_SHA256" "$GRYPE_SIG_IDENTITY"
+# The Kyverno CLI tarball carries its own Sigstore bundle.
+kyverno_cli() {
+  fetch "$KYVERNO_URL" "$WORK/kyverno.tgz"; check_sha256 "$WORK/kyverno.tgz" "$KYVERNO_SHA256"
+  fetch "$KYVERNO_URL.sigstore.json" "$WORK/kyverno.bundle"
+  verify_blob "$KYVERNO_SIG_IDENTITY" "$GITHUB_ACTIONS_ISSUER" --bundle "$WORK/kyverno.bundle" "$WORK/kyverno.tgz"
+  tar -xzf "$WORK/kyverno.tgz" -C "$WORK" kyverno
+  install -m 0755 "$WORK/kyverno" "$BIN/kyverno"
+  log "kyverno CLI $KYVERNO_VERSION: sha256 OK, signature OK"
+}
+
+for tool in ${ATLAS_CI_TOOLS:-syft grype}; do
+  case "$tool" in
+    syft)    anchore syft  "$SYFT_VERSION"  "$SYFT_URL"  "$SYFT_SHA256"  "$SYFT_SIG_IDENTITY" ;;
+    grype)   anchore grype "$GRYPE_VERSION" "$GRYPE_URL" "$GRYPE_SHA256" "$GRYPE_SIG_IDENTITY" ;;
+    kyverno) kyverno_cli ;;
+    *)       fail "unknown tool: $tool" ;;
+  esac
+done
 
 [[ -n "${GITHUB_PATH:-}" ]] && echo "$BIN" >> "$GITHUB_PATH"
 log "installed into $BIN"

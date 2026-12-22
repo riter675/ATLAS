@@ -89,6 +89,13 @@ Every Monday, and on demand, with no write access to code or packages (`contents
 
 It detects; it does not block or evict. Admission still trusts the verdict attested at build time (threat T13). The issue is the trigger for a rebuild.
 
+## 4c. Secret scan and offline policy tests (job `test`, every push and pull request)
+
+- **Secret scan**: `scripts/security/secret-scan.sh` runs gitleaks 8.30.1 (container image pinned by digest; the project publishes no signatures) over the **whole history** (`fetch-depth: 0`), with findings redacted. The 18 findings of the first run were all image tags (`atlas-demo-api:0.1.0-<commit>` trips the generic API-key rule) or the public key's fingerprint; they are allow-listed by content in `.gitleaks.toml`, not by path.
+- **Admission policies, offline**: the Kyverno CLI (SHA256 + Sigstore signature checked by `install-ci-tools.sh`) applies policies 20-70 to the 11 admission manifests and checks each against its `atlas.test/expected-policy` annotation. Policy 10 (signatures) needs the registry and stays in the in-cluster suite.
+
+Evidence: `evidence/validation/ci-hardening-2026-12-22.md`.
+
 ## 5. Validation performed (2026-12-08)
 
 | Check | Result | Evidence |

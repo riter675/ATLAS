@@ -147,7 +147,7 @@ Full list: [STATUS_LIMITATIONS_ROADMAP.md](docs/STATUS_LIMITATIONS_ROADMAP.md).
 
 1. Add the keyless attestor to the admission policy, and protect `main` and the `release` environment.
 2. Act on a failed rescan (refuse admission of images whose verdict is stale), not only report it.
-3. Secret scanning and dependency review on pull requests.
+3. Dependency review on pull requests (secret scanning and offline policy tests now run in CI).
 4. SLSA Build L3 through an isolated reusable workflow.
 5. AKS deployment through the prepared OIDC identity, only on explicit decision.
 6. Runtime detection.
