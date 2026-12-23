@@ -96,6 +96,10 @@ It detects; it does not block or evict. Admission still trusts the verdict attes
 
 Evidence: `evidence/validation/ci-hardening-2026-12-22.md`.
 
+## 4d. Release push (job `release`)
+
+`scripts/ci/push-release.sh` pushes the image and reads its digest back, each with at most 4 attempts (5, 10, 20 s apart), and keeps the registry's errors in the log. It was added after run 51173861281 (2026-12-22) stopped at this step with GHCR's `unknown blob` and published nothing. The digest read back must equal the one the push announced: a re-run of a commit moves the same tag, and a lagging registry could otherwise hand the previous image to the signing steps. `tests/ci/push-release-test.sh` covers 8 cases with a fake docker CLI.
+
 ## 5. Validation performed (2026-12-08)
 
 | Check | Result | Evidence |
